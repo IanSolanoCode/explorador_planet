@@ -1,6 +1,8 @@
 // Utilidades compartidas sin estado compartido ni efectos secundarios al
 // importarse: todo se ejecuta cuando algún módulo llama a estas funciones.
 
+import { iconoLogo } from './iconos.js';
+
 // Base de las rutas de la API. El front nunca llama a fuentes externas.
 export const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
 
@@ -31,26 +33,32 @@ export function guardarVolumen(valor) {
   }
 }
 
-// Logo de emisora: <img loading="lazy"> solo para http(s); el resto es un emoji.
-// Si la imagen falla, se reemplaza por el emoji indicado (📻 radio, 📺 TV).
+// Logo de emisora: <img loading="lazy"> solo para http(s); el resto es un icono
+// SVG (TV o radio) con currentColor, sin emoji. Si la imagen falla, se cambia
+// por el mismo icono.
 export function crearLogoEmisora(urlLogo, clase, emoji = '📻') {
+  // El tercer parámetro sigue siendo el emoji histórico; se mapea a tipo.
+  const tipo = emoji === '📺' ? 'tv' : 'radio';
+
+  const respaldo = () => {
+    const span = document.createElement('span');
+    span.className = clase;
+    span.appendChild(iconoLogo(tipo, 24));
+    return span;
+  };
+
   if (typeof urlLogo === 'string' && /^https?:\/\//i.test(urlLogo)) {
     const img = document.createElement('img');
     img.className = clase;
     img.loading = 'lazy';
     img.alt = ''; // Decorativo: el nombre de la emisora ya está al lado.
     img.addEventListener('error', () => {
-      const respaldo = document.createElement('span');
-      respaldo.className = clase;
-      respaldo.textContent = emoji;
-      img.replaceWith(respaldo);
+      img.replaceWith(respaldo());
     });
     // El src solo se asigna tras validar el esquema http(s).
     img.src = urlLogo;
     return img;
   }
-  const respaldo = document.createElement('span');
-  respaldo.className = clase;
-  respaldo.textContent = emoji;
-  return respaldo;
+
+  return respaldo();
 }

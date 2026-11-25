@@ -113,14 +113,21 @@ function actualizarPanel(props, datosRadio = null) {
 
         li.appendChild(boton);
 
+        // Columna de acciones (corazón y bloqueo): todo dentro de la tarjeta,
+        // con separación de 8 px y sin elementos flotando sobre el contenido.
+        const acciones = document.createElement('div');
+        acciones.className = 'emisora-acciones';
+
         // El corazón solo se añade si la API dio un id real para el item.
         const corazon = crearBotonFavorito(item);
-        if (corazon) li.appendChild(corazon);
+        if (corazon) acciones.appendChild(corazon);
 
         // El botón de bloqueo existe siempre; el CSS lo muestra solo si el
         // <body> tiene la clase `es-admin`.
         const bloquear = crearBotonBloquear(item, li);
-        if (bloquear) li.appendChild(bloquear);
+        if (bloquear) acciones.appendChild(bloquear);
+
+        if (acciones.children.length) li.appendChild(acciones);
 
         lista.appendChild(li);
       });
@@ -250,14 +257,20 @@ function actualizarPanelTv(props, datos = null) {
 
     li.appendChild(boton);
 
+    // Columna de acciones (corazón y bloqueo): todo dentro de la tarjeta.
+    const acciones = document.createElement('div');
+    acciones.className = 'emisora-acciones';
+
     // El corazón solo se añade si la API dio un id real para el canal.
     const corazon = crearBotonFavorito(item);
-    if (corazon) li.appendChild(corazon);
+    if (corazon) acciones.appendChild(corazon);
 
     // El botón de bloqueo existe siempre; el CSS lo muestra solo si el
     // <body> tiene la clase `es-admin`.
     const bloquear = crearBotonBloquear(item, li);
-    if (bloquear) li.appendChild(bloquear);
+    if (bloquear) acciones.appendChild(bloquear);
+
+    if (acciones.children.length) li.appendChild(acciones);
 
     lista.appendChild(li);
   });

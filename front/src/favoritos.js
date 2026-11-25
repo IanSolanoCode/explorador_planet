@@ -9,6 +9,7 @@ import { mostrarAviso, peticionApi } from './api.js';
 import { reproducirEmisora } from './reproductor-radio.js';
 import { reproducirCanal } from './reproductor-tv.js';
 import { mostrarHoja } from './hoja.js';
+import { iconoCorazon } from './iconos.js';
 
 let controladorFavoritos = null;
 // Asocia cada corazón con su item para poder actualizarlo sin re-renderizar listas.
@@ -117,7 +118,9 @@ function actualizarBotonFavorito(boton, item) {
     leerEstado('usuarioActual') && mapaFavoritos().has(claveFavorito(item.type, String(item.itemId)))
   );
   const nombre = item.name || 'este contenido';
-  boton.textContent = activo ? '♥' : '♡';
+  // Icono SVG (corazón relleno/contorno) con currentColor, sin glifos de texto.
+  boton.textContent = '';
+  boton.appendChild(iconoCorazon(activo, 20));
   boton.classList.toggle('activo', activo);
   boton.setAttribute('aria-pressed', activo ? 'true' : 'false');
   boton.setAttribute('aria-label', activo ? `Quitar ${nombre} de favoritos` : `Añadir ${nombre} a favoritos`);
@@ -283,8 +286,13 @@ function crearTarjetaFavorito(item) {
 
   li.appendChild(boton);
 
+  // El corazón vive en una columna de acciones propia (mismo patrón que las
+  // tarjetas de radio/TV), para que nada flote sobre el contenido.
+  const acciones = document.createElement('div');
+  acciones.className = 'emisora-acciones';
   const corazon = crearBotonFavorito(item);
-  if (corazon) li.appendChild(corazon);
+  if (corazon) acciones.appendChild(corazon);
+  if (acciones.children.length) li.appendChild(acciones);
 
   return li;
 }

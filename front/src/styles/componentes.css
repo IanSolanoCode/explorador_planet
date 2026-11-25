@@ -1,0 +1,296 @@
+/* ==========================================================================
+   componentes.css — panel/hoja, tarjetas, acciones, estados y esqueletos.
+   Complementa layout.css (cuadrícula) y tokens.css (variables).
+   ========================================================================== */
+
+/* --- Contenido del panel/hoja --- */
+#country-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  padding: var(--esp-2) 0;
+}
+
+#country-name {
+  margin: 0;
+  font-size: var(--fs-20);
+  font-weight: var(--fw-700);
+  overflow-wrap: anywhere;
+}
+
+#country-code {
+  margin: 0;
+  font-size: var(--fs-14);
+  line-height: 1.4;
+}
+
+#country-code.iso,
+#country-code.secundario {
+  color: var(--texto-2);
+}
+
+#country-code.error {
+  color: var(--error-texto);
+}
+
+#country-code.conectando {
+  color: var(--placeholder);
+}
+
+/* --- Listas (radio, TV, favoritos y bloqueos comparten la clase .emisoras) --- */
+.emisoras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+/* --- Tarjeta: cuadrícula [contenido | acciones], todo en flujo normal --- */
+.emisora {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--esp-2);
+  align-items: center;
+  padding: var(--esp-2);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  min-width: 0;
+}
+
+/* Tarjeta en reproducción: borde acento + barra lateral, sin flotar nada. */
+.emisora.activa {
+  border-color: var(--acento-icono);
+  box-shadow: inset 3px 0 0 0 var(--acento-icono);
+}
+
+/* Botón principal (reproduce): logo 48px + texto. Todo el bloque es el
+   objetivo táctil (>= 48px), por lo que no necesita un botón "reproducir"
+   separado. */
+.emisora-boton {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--esp-3);
+  row-gap: var(--esp-1);
+  align-items: center;
+  justify-items: start;
+  min-width: 0;
+  min-height: 48px;
+  text-align: left;
+  color: var(--texto);
+}
+
+.emisora-boton:hover .emisora-nombre {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.emisora-logo {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radio-s);
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  color: var(--acento-icono);
+  overflow: hidden;
+}
+
+.emisora-logo svg {
+  width: 24px;
+  height: 24px;
+}
+
+.emisora-nombre {
+  min-width: 0;
+  font-size: var(--fs-14);
+  font-weight: var(--fw-600);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  /* Máximo 2 líneas con elipsis. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Bloque de texto de la tarjeta de TV: nombre + categoría. */
+.canal-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+/* Etiquetas/píldoras (categoría de canal y tipo de favorito). */
+.canal-categoria,
+.favorito-tipo {
+  font-size: var(--fs-12);
+  font-weight: var(--fw-600);
+  line-height: 1.2;
+  color: var(--texto-2);
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pildora);
+  padding: 2px var(--esp-2);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Aviso "Enlace no seguro" (píldora de aviso). */
+.canal-aviso {
+  font-size: var(--fs-12);
+  font-weight: var(--fw-600);
+  line-height: 1.2;
+  color: var(--aviso-texto);
+  background: var(--aviso-bg);
+  border-radius: var(--radio-pildora);
+  padding: 2px var(--esp-2);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bloque de texto de la tarjeta de favorito: nombre + tipo · país. */
+.favorito-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+/* --- Columna de acciones (corazón y bloqueo), separación de 8px --- */
+.emisora-acciones {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--esp-2);
+}
+
+.btn-favorito {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  color: var(--acento-icono);
+}
+
+.btn-favorito svg {
+  width: 20px;
+  height: 20px;
+}
+
+.btn-favorito:hover {
+  border-color: var(--acento-icono);
+}
+
+/* Activo: relleno acento (dorado) con icono oscuro, nunca dorado como icono. */
+.btn-favorito.activo {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--acento-texto);
+}
+
+/* Botón Bloquear: visible solo para administradores (tokens.css lo oculta
+   con body:not(.es-admin) .btn-bloquear { display: none !important; }). */
+.btn-bloquear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--esp-3);
+  background: var(--error-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radio-pildora);
+  color: var(--error-texto);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-600);
+  white-space: nowrap;
+}
+
+.btn-bloquear:hover {
+  border-color: var(--error-texto);
+}
+
+/* --- Tarjetas de "Bloqueos" (admin): [info | desbloquear] --- */
+.bloqueo-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+.bloqueo-titulo {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-600);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bloqueo-motivo {
+  font-size: var(--fs-14);
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+}
+
+.bloqueo-fecha {
+  font-size: var(--fs-12);
+  color: var(--placeholder);
+}
+
+.btn-desbloquear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--esp-3);
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pildora);
+  color: var(--texto);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-600);
+  white-space: nowrap;
+}
+
+.btn-desbloquear:hover {
+  border-color: var(--acento-icono);
+}
+
+/* --- Esqueletos de carga (solo CSS, sin animación decorativa) --- */
+.esqueleto {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.esqueleto-item {
+  height: 64px;
+  border-radius: var(--radio-m);
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  opacity: 0.6;
+}
