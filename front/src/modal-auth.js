@@ -6,6 +6,7 @@ import { peticionApi } from './api.js';
 import { guardarToken } from './auth.js';
 import { actualizarCorazonesVisibles, cargarFavoritos } from './favoritos.js';
 import { notificarCambioSesion } from './registro.js';
+import { iconoCerrar } from './iconos.js';
 
 let modalAuthEls = null;
 let modoAuth = 'login';
@@ -57,7 +58,7 @@ function crearModalAuth() {
   cerrar.type = 'button';
   cerrar.className = 'modal-auth__cerrar';
   cerrar.setAttribute('aria-label', 'Cerrar');
-  cerrar.textContent = '×';
+  cerrar.appendChild(iconoCerrar(20));
   cerrar.addEventListener('click', cerrarModalAuth);
 
   const titulo = document.createElement('h2');

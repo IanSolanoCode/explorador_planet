@@ -22,11 +22,12 @@ body {
 #tv-player { grid-area: reproductor; min-width: 0; }
 
 /* --- Barra superior --- */
+/* Móvil: dos filas sin solaparse (controles a la izquierda arriba, el
+   interruptor segmentado Radio/TV centrado debajo). */
 #barra-superior {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--esp-2);
   padding: calc(env(safe-area-inset-top, 0px) + var(--esp-2)) var(--esp-3) var(--esp-2);
   background: var(--superficie);
@@ -43,6 +44,7 @@ body {
 nav.segmentado {
   display: flex;
   align-items: center;
+  align-self: center;
   gap: 0;
   background: var(--superficie);
   border: 1px solid var(--borde);
@@ -206,7 +208,19 @@ nav.segmentado {
       "reproductor panel";
   }
 
-  #barra-superior { flex-wrap: nowrap; }
+  #barra-superior {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--esp-2);
+  }
+
+  #controles-izquierda { justify-self: start; }
+
+  nav.segmentado {
+    justify-self: center;
+    align-self: center;
+  }
 
   #sidebar {
     border-top: 0;

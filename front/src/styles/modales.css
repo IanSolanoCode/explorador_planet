@@ -1,0 +1,285 @@
+/* ==========================================================================
+   modales.css — modales (auth y bloqueo), menú de cuenta y avisos (toasts).
+   Únicos elementos con position fixed/absolute del layout (junto al menú de
+   cuenta). z-index en variables (menú 20, modal 30, aviso 40).
+   ========================================================================== */
+
+/* --- Modal genérico (auth y bloqueo) --- */
+.modal-auth,
+.modal-bloqueo {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--esp-4);
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.modal-auth__dialog,
+.modal-bloqueo__dialog {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  max-height: calc(100dvh - 2 * var(--esp-4));
+  overflow-y: auto;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  padding: var(--esp-5);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+}
+
+.modal-auth__titulo,
+.modal-bloqueo__titulo {
+  margin: 0;
+  font-size: var(--fs-20);
+  font-weight: var(--fw-700);
+  padding-right: var(--esp-6); /* deja sitio al botón de cerrar */
+}
+
+.modal-bloqueo__detalle {
+  margin: var(--esp-2) 0 0;
+  font-size: var(--fs-14);
+  color: var(--texto-2);
+}
+
+.modal-auth__cerrar,
+.modal-bloqueo__cerrar {
+  position: absolute;
+  top: var(--esp-3);
+  right: var(--esp-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--texto-2);
+  border-radius: var(--radio-s);
+}
+
+.modal-auth__cerrar:hover,
+.modal-bloqueo__cerrar:hover {
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+.modal-auth__cerrar svg,
+.modal-bloqueo__cerrar svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* --- Tabs login / registro --- */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-1);
+  padding: var(--esp-1);
+  margin: var(--esp-4) 0;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pildora);
+}
+
+.auth-tab {
+  min-height: 40px;
+  border-radius: var(--radio-pildora);
+  color: var(--texto-2);
+  font-weight: var(--fw-600);
+  font-size: var(--fs-14);
+}
+
+.auth-tab.activo {
+  background: var(--acento);
+  color: var(--acento-texto);
+}
+
+/* --- Formulario de auth --- */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+}
+
+.auth-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+}
+
+.auth-campo label {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-600);
+}
+
+.auth-campo input {
+  min-height: 44px;
+  padding: 0 var(--esp-3);
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  color: var(--texto);
+  font: inherit;
+}
+
+.auth-error {
+  margin: 0;
+  min-height: 1em;
+  font-size: var(--fs-12);
+  color: var(--error-texto);
+}
+
+.auth-mensaje {
+  margin: 0;
+  padding: var(--esp-2) var(--esp-3);
+  font-size: var(--fs-14);
+  color: var(--error-texto);
+  background: var(--error-bg);
+  border-radius: var(--radio-s);
+}
+
+.auth-acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.auth-submit {
+  min-height: 44px;
+  padding: 0 var(--esp-5);
+  background: var(--acento);
+  color: var(--acento-texto);
+  border-radius: var(--radio-pildora);
+  font-weight: var(--fw-700);
+  font-size: var(--fs-14);
+}
+
+.auth-submit:hover {
+  filter: brightness(1.05);
+}
+
+/* --- Formulario de bloqueo --- */
+.bloqueo-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin-top: var(--esp-4);
+}
+
+.bloqueo-label {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-600);
+}
+
+#bloqueo-motivo {
+  min-height: 88px;
+  padding: var(--esp-3);
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  color: var(--texto);
+  font: inherit;
+  resize: vertical;
+}
+
+.bloqueo-error {
+  margin: 0;
+  min-height: 1em;
+  font-size: var(--fs-14);
+  color: var(--error-texto);
+}
+
+.bloqueo-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-2);
+}
+
+.bloqueo-cancelar {
+  min-height: 44px;
+  padding: 0 var(--esp-4);
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pildora);
+  color: var(--texto);
+  font-weight: var(--fw-600);
+  font-size: var(--fs-14);
+}
+
+.bloqueo-cancelar:hover {
+  border-color: var(--texto-2);
+}
+
+.bloqueo-confirmar {
+  min-height: 44px;
+  padding: 0 var(--esp-4);
+  background: var(--error-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radio-pildora);
+  color: var(--error-texto);
+  font-weight: var(--fw-700);
+  font-size: var(--fs-14);
+}
+
+.bloqueo-confirmar:hover {
+  border-color: var(--error-texto);
+}
+
+/* --- Menú de cuenta (anclado a su botón, sin recorte por la barra) --- */
+.cuenta {
+  position: relative;
+}
+
+.cuenta-menu {
+  position: absolute;
+  top: calc(100% + var(--esp-1));
+  left: 0;
+  z-index: var(--z-menu);
+  min-width: 160px;
+  padding: var(--esp-1);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+}
+
+.cuenta-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--esp-3);
+  border-radius: var(--radio-s);
+  color: var(--texto);
+  font-size: var(--fs-14);
+  text-align: left;
+}
+
+.cuenta-item:hover {
+  background: var(--fondo);
+}
+
+.cuenta-item.activo {
+  color: var(--acento-icono);
+  font-weight: var(--fw-600);
+}
+
+/* --- Aviso global (toast) --- */
+.aviso-global {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--esp-4) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-aviso);
+  max-width: min(90vw, 400px);
+  padding: var(--esp-3) var(--esp-4);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  color: var(--texto);
+  font-size: var(--fs-14);
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}

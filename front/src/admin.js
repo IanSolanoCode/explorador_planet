@@ -15,6 +15,7 @@ import {
   panelBloqueosVisible,
   renderBloqueosPanel,
 } from './admin-bloqueos.js';
+import { iconoCerrar } from './iconos.js';
 
 const MAX_MOTIVO = 255;
 
@@ -115,7 +116,7 @@ function crearModalBloqueo() {
   cerrar.type = 'button';
   cerrar.className = 'modal-bloqueo__cerrar';
   cerrar.setAttribute('aria-label', 'Cerrar');
-  cerrar.textContent = '×';
+  cerrar.appendChild(iconoCerrar(20));
   cerrar.addEventListener('click', cerrarModalBloqueo);
 
   const titulo = document.createElement('h2');
