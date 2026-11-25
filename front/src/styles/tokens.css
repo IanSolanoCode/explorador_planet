@@ -1,0 +1,143 @@
+/* ==========================================================================
+   tokens.css — variables de diseño, tema y base global.
+   ========================================================================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  /* --- escala --- */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 24px;
+  --esp-6: 32px;
+  --radio-s: 12px;
+  --radio-m: 16px;
+  --radio-l: 24px;
+  --radio-pildora: 999px;
+  --fs-12: 12px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-20: 20px;
+  --fs-28: 28px;
+  --fw-400: 400;
+  --fw-500: 500;
+  --fw-600: 600;
+  --fw-700: 700;
+
+  /* --- acento (solo como relleno con texto oscuro) --- */
+  --acento: #ffd700;
+  --acento-texto: #111111;
+  --acento-icono: #ffd700; /* para iconos/líneas; en claro se oscurece */
+
+  /* --- tema oscuro (por defecto) --- */
+  --fondo: #14151C;
+  --superficie: #1D1F29;
+  --borde: #666A74;
+  --texto: #F3F3F0;
+  --texto-2: #A3A6B3;
+  --placeholder: #8A8E99;
+  --aviso-bg: #3B3215;
+  --aviso-texto: #F5D778;
+  --error-bg: #3B2424;
+  --error-texto: #F5A3A3;
+  --ok-bg: #1E3122;
+  --ok-texto: #A6E3A6;
+  --foco: #ffd700;
+  --foco-alt: #0a0a0f;
+
+  /* --- reproductor: tarjeta oscura fija en ambos temas --- */
+  --rep-bg: #14151C;
+  --rep-superficie: #1D1F29;
+  --rep-texto: #F3F3F0;
+  --rep-texto-2: #A3A6B3;
+
+  /* --- capas --- */
+  --z-globo: 0;
+  --z-ui: 10;
+  --z-menu: 20;
+  --z-modal: 30;
+  --z-aviso: 40;
+
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --fondo: #F4F4EF;
+  --superficie: #FFFFFF;
+  --borde: #84847C;
+  --texto: #14151C;
+  --texto-2: #5B5E6B;
+  --placeholder: #6B707B;
+  --aviso-bg: #F7E7C3;
+  --aviso-texto: #5F4700;
+  --error-bg: #F9DDDD;
+  --error-texto: #7A2A2A;
+  --ok-bg: #DDEEDD;
+  --ok-texto: #24582A;
+  --foco: #14151C;
+  --foco-alt: #FFFFFF;
+  --acento-icono: #8a6d00;
+
+  color-scheme: light;
+}
+
+/* Nunito (variable, OFL) autoalojada: subconjunto latino woff2. */
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('/fonts/nunito-latin.woff2') format('woff2');
+}
+
+body {
+  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden; /* un solo scroll: lo tienen panel/hoja, no el body */
+}
+
+/* El atributo hidden siempre gana, incluso frente a reglas de display. */
+[hidden] {
+  display: none !important;
+}
+
+/* El botón "Bloquear" de las tarjetas solo existe para administradores. */
+body:not(.es-admin) .btn-bloquear {
+  display: none !important;
+}
+
+/* Foco: doble anillo (acento + tono opuesto) visible sobre cualquier fondo. */
+:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--foco-alt);
+}
+
+/* Botón: sin estilos de agente que rompan el layout. */
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
