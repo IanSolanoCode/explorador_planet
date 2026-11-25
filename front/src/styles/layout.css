@@ -1,0 +1,227 @@
+/* ==========================================================================
+   layout.css — cuadrícula base, barra superior, hoja y reproductores.
+   Todo en flujo normal (CSS Grid); sin fixed/absolute para el layout.
+   ========================================================================== */
+
+/* --- Cuadrícula (móvil, una columna) --- */
+body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(max(200px, 30dvh), 1fr) auto auto;
+  grid-template-areas:
+    "barra"
+    "globo"
+    "panel"
+    "reproductor";
+}
+
+#barra-superior { grid-area: barra; min-width: 0; }
+#globe { grid-area: globo; min-width: 0; min-height: 0; overflow: hidden; }
+#sidebar { grid-area: panel; min-width: 0; min-height: 0; }
+#radio-player,
+#tv-player { grid-area: reproductor; min-width: 0; }
+
+/* --- Barra superior --- */
+#barra-superior {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  padding: calc(env(safe-area-inset-top, 0px) + var(--esp-2)) var(--esp-3) var(--esp-2);
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde);
+}
+
+#controles-izquierda {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+nav.segmentado {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pildora);
+  padding: 3px;
+}
+
+.segmentado .tab-btn {
+  padding: var(--esp-1) var(--esp-4);
+  min-height: 40px;
+  border-radius: var(--radio-pildora);
+  color: var(--texto-2);
+  font-weight: var(--fw-600);
+  font-size: var(--fs-14);
+}
+
+.segmentado .tab-btn.active {
+  background: var(--acento);
+  color: var(--acento-texto);
+}
+
+/* Botón de icono: superficie propia casi opaca para no depender del globo. */
+.btn-icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--superficie);
+  background: color-mix(in srgb, var(--superficie) 92%, transparent);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  color: var(--texto);
+}
+
+.btn-icono svg { width: 24px; height: 24px; }
+
+.btn-icono:hover { filter: brightness(1.12); }
+
+.btn-cuenta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  height: 44px;
+  padding: 0 var(--esp-3);
+  background: var(--superficie);
+  background: color-mix(in srgb, var(--superficie) 92%, transparent);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  color: var(--texto);
+  font-size: var(--fs-14);
+}
+
+.btn-cuenta:hover { filter: brightness(1.12); }
+
+.cuenta-nombre {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Favoritos activo: relleno acento (no solo color). */
+.accion-btn.activo,
+.accion-btn[aria-pressed="true"] {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--acento-texto);
+}
+
+/* --- Hoja / panel --- */
+#sidebar {
+  display: grid;
+  grid-template-columns: 1fr 44px;
+  grid-template-areas:
+    "asa cerrar"
+    "contenido contenido";
+  background: var(--superficie);
+  border-top: 1px solid var(--borde);
+  max-height: 45dvh;
+  overflow-y: auto;
+  padding: var(--esp-2) var(--esp-3);
+  padding-bottom: calc(var(--esp-3) + env(safe-area-inset-bottom, 0px));
+}
+
+#sidebar.hidden { display: none; }
+
+.hoja-asa {
+  grid-area: asa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+}
+
+.hoja-asa::before {
+  content: '';
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--texto-2);
+  opacity: 0.6;
+}
+
+.hoja-cerrar {
+  grid-area: cerrar;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--texto-2);
+}
+
+.hoja-cerrar:hover { color: var(--texto); }
+
+#country-info { grid-area: contenido; min-width: 0; min-height: 0; }
+
+/* Plegada: solo asa + X (el título va dentro del contenido que se oculta). */
+#sidebar.plegada #country-info { display: none; }
+
+/* --- Prioridad en móvil: TV expandida → la hoja se pliega sola. --- */
+@media (max-width: 767px) {
+  @supports selector(:has(*)) {
+    body:has(#tv-player:not([hidden]):not(.minimizado)) #sidebar:not(.hidden) {
+      max-height: 64px;
+      overflow: hidden;
+    }
+  }
+}
+
+/* --- Paisaje corto: el panel pasa a columna lateral. --- */
+@media (orientation: landscape) and (max-height: 500px) {
+  body {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto minmax(max(120px, 20dvh), 1fr) auto;
+    grid-template-areas:
+      "barra barra"
+      "globo panel"
+      "reproductor panel";
+  }
+
+  #sidebar {
+    border-top: 0;
+    border-left: 1px solid var(--borde);
+    max-height: none;
+  }
+}
+
+/* --- Escritorio --- */
+@media (min-width: 768px) {
+  body {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "barra barra"
+      "globo panel"
+      "reproductor panel";
+  }
+
+  #barra-superior { flex-wrap: nowrap; }
+
+  #sidebar {
+    border-top: 0;
+    border-left: 1px solid var(--borde);
+    max-height: none;
+    overflow-y: auto;
+  }
+
+  /* El asa solo tiene sentido en móvil; en escritorio el panel es fijo. */
+  .hoja-asa { display: none; }
+  #sidebar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "cerrar"
+      "contenido";
+  }
+  .hoja-cerrar { justify-self: end; }
+}

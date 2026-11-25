@@ -1,6 +1,11 @@
-// Hoja inferior (móvil) / panel lateral (escritorio): visibilidad, controles y
-// margen inferior real. La hoja se abre con CUALQUIER contenido del panel
-// (país, "Mis favoritos" o "Bloqueos") y se pliega —no se destruye—.
+// Hoja inferior (móvil) / panel lateral (escritorio): visibilidad y controles.
+// La hoja se abre con CUALQUIER contenido del panel (país, "Mis favoritos" o
+// "Bloqueos") y se pliega —no se destruye—. Sin maquinaria de medidas: el
+// layout lo resuelve CSS Grid en flujo normal (ver layout.css).
+
+import { escribirEstado } from './estado.js';
+import { aplicarMinimizado } from './reproductor-ui.js';
+import { iconoCerrar } from './iconos.js';
 
 let iniciada = false;
 
@@ -19,19 +24,20 @@ function iniciarHoja() {
   asa.setAttribute('aria-expanded', 'false');
   asa.setAttribute('aria-label', 'Expandir panel');
   asa.addEventListener('click', () => {
-    // El usuario manda: quita el pliegue automático y alterna el manual.
-    aside.classList.remove('auto-plegada');
+    // Alterna el pliegue manual del usuario.
     const plegada = aside.classList.toggle('plegada');
     asa.setAttribute('aria-expanded', plegada ? 'false' : 'true');
     asa.setAttribute('aria-label', plegada ? 'Expandir panel' : 'Plegar panel');
+    // Prioridad en pantallas cortas: al expandir la hoja, la TV se minimiza.
+    if (!plegada) minimizarTvSiExpandida();
   });
 
-  // Botón de cerrar.
+  // Botón de cerrar (icono SVG, sin glifos de texto).
   const cerrar = document.createElement('button');
   cerrar.type = 'button';
   cerrar.className = 'hoja-cerrar';
   cerrar.setAttribute('aria-label', 'Cerrar panel');
-  cerrar.textContent = '×';
+  cerrar.appendChild(iconoCerrar(20));
   cerrar.addEventListener('click', ocultarHoja);
 
   aside.prepend(cerrar);
@@ -39,8 +45,6 @@ function iniciarHoja() {
 
   // La hoja arranca cerrada; se abre al pintar contenido.
   aside.classList.add('hidden');
-
-  iniciarMedicionAltura();
 }
 
 function mostrarHoja() {
@@ -53,6 +57,9 @@ function mostrarHoja() {
     asa.setAttribute('aria-expanded', 'true');
     asa.setAttribute('aria-label', 'Plegar panel');
   }
+
+  // Al abrir/expandir la hoja, el vídeo de TV se minimiza para dejarle sitio.
+  minimizarTvSiExpandida();
 }
 
 function ocultarHoja() {
@@ -61,54 +68,14 @@ function ocultarHoja() {
   aside.classList.add('hidden');
 }
 
-// Mide con ResizeObserver la altura real del reproductor visible y de la barra
-// superior, y las expone como variables CSS. Nunca observa la hoja (evitaría un
-// bucle, porque el tamaño de la hoja depende de esas variables).
-let medidorAltura = null;
-
-function iniciarMedicionAltura() {
-  if (medidorAltura) return;
-
-  const radio = document.getElementById('radio-player');
+// Prioridad de pantalla (teléfono): con la hoja abierta, la TV expandida se
+// minimiza. Solo afecta al reproductor de TV visible y expandido; la radio no.
+function minimizarTvSiExpandida() {
   const tv = document.getElementById('tv-player');
-  const barra = document.getElementById('barra-superior');
-  const aside = document.getElementById('sidebar');
+  if (!tv || tv.hidden || tv.classList.contains('minimizado')) return;
 
-  let frame = 0;
-
-  const aplicar = () => {
-    if (frame) cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-
-      const visible = [radio, tv].find((el) => el && !el.hidden);
-      const alturaRepro = visible ? visible.offsetHeight : 0;
-      const alturaBarra = barra ? barra.offsetHeight : 0;
-
-      document.documentElement.style.setProperty('--altura-reproductor', `${alturaRepro}px`);
-      document.documentElement.style.setProperty('--altura-barra', `${alturaBarra}px`);
-
-      // Si el espacio útil para la hoja baja de ~120 px, se pliega sola.
-      const disponible = window.innerHeight - alturaBarra - alturaRepro;
-      if (aside) aside.classList.toggle('auto-plegada', disponible < 120);
-    });
-  };
-
-  let observer = null;
-  if (typeof ResizeObserver !== 'undefined') {
-    observer = new ResizeObserver(aplicar);
-    // Solo reproductores y barra superior; la hoja queda fuera a propósito.
-    [radio, tv, barra].forEach((el) => {
-      if (el) observer.observe(el);
-    });
-  }
-
-  medidorAltura = () => {
-    if (observer) observer.disconnect();
-    medidorAltura = null;
-  };
-
-  aplicar();
+  escribirEstado('reproductorMinimizado', true);
+  aplicarMinimizado(tv, tv.querySelector('.reproductor-minimizar'));
 }
 
 export { iniciarHoja, mostrarHoja, ocultarHoja };

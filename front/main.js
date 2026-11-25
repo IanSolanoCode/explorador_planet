@@ -1,4 +1,5 @@
 import './src/styles/tokens.css';
+import './src/styles/layout.css';
 
 import { escribirEstado } from './src/estado.js';
 import { configurarManejador401 } from './src/api.js';
