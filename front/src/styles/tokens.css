@@ -38,7 +38,7 @@
   /* --- tema oscuro (por defecto) --- */
   --fondo: #14151C;
   --superficie: #1D1F29;
-  --borde: #666A74;
+  --borde: #70747E; /* >=3.5:1 sobre superficie (3.51) con margen */
   --texto: #F3F3F0;
   --texto-2: #A3A6B3;
   --placeholder: #8A8E99;
