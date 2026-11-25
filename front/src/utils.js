@@ -36,14 +36,13 @@ export function guardarVolumen(valor) {
 // Logo de emisora: <img loading="lazy"> solo para http(s); el resto es un icono
 // SVG (TV o radio) con currentColor, sin emoji. Si la imagen falla, se cambia
 // por el mismo icono.
-export function crearLogoEmisora(urlLogo, clase, emoji = '📻') {
-  // El tercer parámetro sigue siendo el emoji histórico; se mapea a tipo.
-  const tipo = emoji === '📺' ? 'tv' : 'radio';
+export function crearLogoEmisora(urlLogo, clase, tipo = 'radio') {
+  const tipoIcono = tipo === 'tv' ? 'tv' : 'radio';
 
   const respaldo = () => {
     const span = document.createElement('span');
     span.className = clase;
-    span.appendChild(iconoLogo(tipo, 24));
+    span.appendChild(iconoLogo(tipoIcono, 24));
     return span;
   };
 

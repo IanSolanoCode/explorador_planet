@@ -98,7 +98,7 @@ function actualizarPanel(props, datosRadio = null) {
         boton.className = 'emisora-boton';
         boton.setAttribute('aria-label', `Reproducir ${nombreCorto}`);
 
-        // Logo real si viene de http(s); si no o si falla, 📻.
+        // Logo real si viene de http(s); si no o si falla, icono SVG de radio.
         boton.appendChild(crearLogoEmisora(est.logo, 'emisora-logo'));
 
         const spanNombre = document.createElement('span');
@@ -224,8 +224,8 @@ function actualizarPanelTv(props, datos = null) {
     boton.className = 'emisora-boton canal-boton';
     boton.setAttribute('aria-label', `Reproducir ${canal.nombre}`);
 
-    // Logo real si es http(s); si falta o falla, 📺.
-    boton.appendChild(crearLogoEmisora(canal.logo, 'emisora-logo canal-logo', '📺'));
+    // Logo real si es http(s); si falta o falla, icono SVG de TV.
+    boton.appendChild(crearLogoEmisora(canal.logo, 'emisora-logo canal-logo', 'tv'));
 
     const info = document.createElement('span');
     info.className = 'canal-info';

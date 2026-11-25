@@ -255,8 +255,8 @@ function crearTarjetaFavorito(item) {
     boton.title = 'Este favorito no tiene una URL de reproducción';
   }
 
-  const emoji = item.type === 'tv' ? '📺' : '📻';
-  boton.appendChild(crearLogoEmisora(item.logo, 'emisora-logo', emoji));
+  const tipoLogo = item.type === 'tv' ? 'tv' : 'radio';
+  boton.appendChild(crearLogoEmisora(item.logo, 'emisora-logo', tipoLogo));
 
   const info = document.createElement('span');
   info.className = 'favorito-info';

@@ -6,7 +6,7 @@
 - globe.gl para el globo 3D
 - datasets/geo-countries para los datos GeoJSON de países
 - hls.js (carga dinámica) para las transmisiones TV en vivo
-- CSS simple (arquitectura BEM no aplicable, estilos en un solo archivo)
+- CSS plano en varios archivos importados desde `main.js` (`src/styles/`): tokens, layout, componentes, reproductor y modales
 - Nunito (variable, OFL) autoalojada en `public/fonts/` como subconjunto latino woff2
 - eslint como devDependency, solo para `no-undef` y `no-unused-vars`
 
@@ -40,14 +40,14 @@
 ```
 front/
 ├── index.html          # Página principal con canvas del globo
-├── main.js             # Punto de entrada: imports e init()
-├── main.css            # Estilos del globo, panel lateral y barra de pestañas
+├── main.js             # Punto de entrada: imports (CSS y módulos) e init()
 ├── eslint.config.js    # Config mínima del refactor (no-undef y no-unused-vars)
 ├── src/
 │   ├── estado.js       # Estado compartido mediante leerEstado/escribirEstado
 │   ├── registro.js     # Registro de detenedores y oyentes de sesión
 │   ├── utils.js        # API_BASE, volumen y logos
 │   ├── paises.js       # Códigos ISO-2 y nombres de países
+│   ├── iconos.js       # Iconos SVG con createElementNS + currentColor
 │   ├── tema.js         # Tema claro/oscuro (data-theme, localStorage, prefers-color-scheme)
 │   ├── api.js          # peticionApi, mostrarAviso y hook del 401
 │   ├── radio.js        # Carga de emisoras con AbortController
@@ -58,13 +58,22 @@ front/
 │   ├── auth.js         # Token, cierre de sesión y /auth/me
 │   ├── modal-auth.js   # Modal de login y registro
 │   ├── cuenta.js       # Botón y menú de cuenta
-│   ├── admin.js        # Botón Admin, botón Bloquear y formulario de bloqueo
+│   ├── admin.js        # Botón Bloquear y formulario de bloqueo
 │   ├── admin-bloqueos.js # Panel "Bloqueos" y desbloqueo
 │   ├── globo.js        # Globo, clic de país, cámara y controles
 │   ├── toolbar.js      # Pestañas Radio/TV
 │   ├── reproductor-radio.js
 │   ├── reproductor-tv.js
-│   └── reproductor-ui.js # X (cerrar), minimizar y cierre por Escape compartidos
+│   ├── reproductor-ui.js # X (cerrar), minimizar y cierre por Escape compartidos
+│   └── styles/         # CSS importado desde main.js (sustituye a main.css)
+│       ├── tokens.css        # variables, escala, tema, foco, [hidden]
+│       ├── layout.css        # cuadrícula de body, barra superior, hoja
+│       ├── componentes.css   # panel, tarjetas, acciones, estados, esqueletos
+│       ├── reproductor.css   # dock de radio/TV y estado minimizado
+│       └── modales.css       # modales, menú de cuenta y avisos (toasts)
+├── tools/              # Scripts de verificación (sin dependencias)
+│   ├── comprobar-layout.js    # solapes, scroll, <44px, tamaño #globe (consola)
+│   └── comprobar-contraste.mjs # tabla de contraste WCAG (node)
 ├── .env                # Variables de entorno (VITE_API_URL) - NUNCA versionar
 ├── .env.example        # Ejemplo de variables de entorno - SÍ versionar
 ├── .gitignore          # Ignora .env y node_modules front
@@ -98,14 +107,13 @@ así las listas ya pintadas se actualizan al cambiar de sesión sin re-renderiza
 
 ## Diseño responsivo
 
-- **Sistema de diseño**: tokens CSS en `:root` (radios 12/16/24/píldora, espaciado 4–32, tipografía 12–28, paletas oscura y clara, acento dorado solo como relleno con texto oscuro). Tema mediante `html[data-theme]` y `color-scheme`; sin elección sigue `prefers-color-scheme`, con elección se guarda en `localStorage` (try/catch). Script mínimo en el `<head>` fija el tema antes de pintar (anotado por si se adopta CSP). El globo y el cielo no cambian con el tema.
-- **Mobile-first**: la base de `main.css` es para pantallas angostas; `@media (min-width: 768px)` restaura tablet/escritorio. `100vh` convive con `100dvh` (respaldo) y se respetan los `env(safe-area-inset-*)`.
-- **Hoja inferior**: por debajo de 768 px, el `aside#sidebar` es una bottom sheet (`max-height: 55dvh`, scroll interno) con asa (plegar/expandir) y botón de cerrar; se abre con cualquier contenido (país, "Mis favoritos" o "Bloqueos") y se pliega sin destruir el contenido. En escritorio vuelve a ser columna derecha.
-- **Paisaje corto**: `@media (orientation: landscape) and (max-height: 500px)` convierte el panel en columna lateral (~320 px) y limita la TV a ~45dvh.
-- **Apilado**: la hoja sube por encima de la barra de radio con `:has()`; el respaldo sin `:has()` usa `--altura-reproductor` actualizado por JS.
-- **Pantalla completa**: `requestFullscreen`/`webkitRequestFullscreen`; en iPhone se usa `video.webkitEnterFullscreen()` solo para el video. Si no hay ninguna vía, se oculta el botón.
-- **Movimiento reducido**: `@media (prefers-reduced-motion: reduce)` desactiva las transiciones del panel, los reproductores y el indicador "sonando". `@media (forced-colors: active)` fuerza bordes visibles.
-- **Reproductor en móvil**: botón **X** (`Cerrar reproductor`, 44 px) en la esquina; botón **Minimizar** (estado `minimizado` compartido entre radio y TV, conservado al cambiar de contenido y reseteado solo con la X). TV minimizada = miniatura 140×16:9 (el `<video>` no se destruye: solo CSS + clase); radio minimizada = barra delgada. La hoja reserva un margen inferior igual a la altura real del reproductor (`--altura-reproductor`) y a la barra superior (`--altura-barra`), medidas por un `ResizeObserver` en `hoja.js` que **nunca observa la hoja**. Escape cierra el reproductor expandido solo si el foco está dentro y no hay modal ni pantalla completa.
+- **Sistema de diseño**: tokens CSS en `:root` (`src/styles/tokens.css`): radios 12/16/24/píldora, espaciado 4–32, tipografía 12–28, paletas oscura y clara, acento dorado solo como relleno con texto oscuro. Tema mediante `html[data-theme]` y `color-scheme`; sin elección sigue `prefers-color-scheme`, con elección se guarda en `localStorage` (try/catch). Script mínimo en el `<head>` fija el tema antes de pintar. El globo y el cielo no cambian con el tema. Contraste verificado con `node tools/comprobar-contraste.mjs`.
+- **Layout en CSS Grid (flujo normal)**: `body` es la cuadrícula (`layout.css`). Móvil `<768px`, una columna: barra (auto) / globo `minmax(max(200px, 30dvh), 1fr)` / hoja (auto, `max-height: 45dvh`, scroll interno) / reproductor (auto). Escritorio `>=768px`: columnas globo + panel (380px); el reproductor es un dock bajo el globo. Paisaje corto (`orientation: landscape` + `max-height: 500px`) pasa el panel a columna lateral (~320px). Sin `fixed`/`absolute` para el layout: solo modales/fondo, menú de cuenta (anclado a su botón) y avisos. `100dvh` + `env(safe-area-inset-*)`; `min-width: 0`/`min-height: 0` en los hijos; un solo scroll (panel/hoja, no el body).
+- **Hoja inferior**: por debajo de 768px, `aside#sidebar` es una bottom sheet con asa (plegar/expandir) y botón de cerrar; se abre con cualquier contenido (país, "Mis favoritos" o "Bloqueos") y se pliega sin destruir el contenido. En escritorio es columna derecha fija.
+- **Prioridad de pantalla (teléfono)**: dirección 1 por CSS `:has()` (TV expandida → la hoja se pliega a su asa); dirección 2 por JS en `hoja.js` (al expandir la hoja, la TV se minimiza vía `aplicarMinimizado`). Sin maquinaria de medidas (se eliminaron `--altura-barra`, `--altura-reproductor` y su `ResizeObserver`).
+- **Pantalla completa**: `requestFullscreen`/`webkitRequestFullscreen` del contenedor; en iPhone `video.webkitEnterFullscreen()`. Si no hay ninguna vía, se oculta el botón.
+- **Movimiento reducido**: `@media (prefers-reduced-motion: reduce)` desactiva animaciones y transiciones (en `tokens.css`).
+- **Reproductor**: tarjeta oscura fija (ambos temas) con controles en cuadrícula que no se desborda. Estado minimizado = fila delgada (nombre + pausa + minimizar + X); en TV el `<video>` sigue vivo como miniatura de 96px (solo CSS + clase `minimizado`, sin destruir el elemento). La X siempre visible y de 44px. Escape cierra el reproductor expandido solo si el foco está dentro y no hay modal ni pantalla completa.
 
 ## Manejo de códigos ISO-2
 
