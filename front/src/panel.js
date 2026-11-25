@@ -159,6 +159,8 @@ function actualizarPanelTv(props, datos = null) {
   const countryName = document.getElementById('country-name');
   const sidebar = document.getElementById('country-info');
 
+  // Asegurar que el panel sea visible (mismo patrón que el modo radio).
+  sidebar.classList.remove('hidden');
   mostrarHoja();
 
   // Quitar listas anteriores (radio o TV) para no mezclar modos.

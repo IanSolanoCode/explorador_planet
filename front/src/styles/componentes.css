@@ -11,6 +11,11 @@
   padding: var(--esp-2) 0;
 }
 
+/* El contenido arranca oculto; se muestra al pintar país/favoritos/bloqueos. */
+#country-info.hidden {
+  display: none;
+}
+
 #country-name {
   margin: 0;
   font-size: var(--fs-20);
