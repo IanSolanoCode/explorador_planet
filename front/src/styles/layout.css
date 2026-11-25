@@ -1,37 +1,48 @@
 /* ==========================================================================
-   layout.css — cuadrícula base, barra superior, hoja y reproductores.
-   Todo en flujo normal (CSS Grid); sin fixed/absolute para el layout.
+   layout.css — cuadrícula base, barra superior flotante, hoja y reproductores.
+   El layout usa CSS Grid en flujo normal; la barra superior es lo único que
+   flota (position: fixed) sobre el globo, con `pointer-events: none` para no
+   bloquear la interacción con el planeta.
    ========================================================================== */
 
 /* --- Cuadrícula (móvil, una columna) --- */
 body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(max(200px, 30dvh), 1fr) auto auto;
+  grid-template-rows: minmax(max(200px, 30dvh), 1fr) auto auto;
   grid-template-areas:
-    "barra"
     "globo"
     "panel"
     "reproductor";
 }
 
-#barra-superior { grid-area: barra; min-width: 0; }
 #globe { grid-area: globo; min-width: 0; min-height: 0; overflow: hidden; }
 #sidebar { grid-area: panel; min-width: 0; min-height: 0; }
 #radio-player,
 #tv-player { grid-area: reproductor; min-width: 0; }
 
-/* --- Barra superior --- */
-/* Móvil: dos filas sin solaparse (controles a la izquierda arriba, el
-   interruptor segmentado Radio/TV centrado debajo). */
+/* --- Barra superior flotante --- */
+/* Los botones quedan sobre el planeta (sin barra sólida): cada control lleva
+   su propia superficie casi opaca (>=90%) y borde. `pointer-events: none` deja
+   pasar los gestos del globo por los huecos; los controles lo reactivan. */
 #barra-superior {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-ui);
+  pointer-events: none;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--esp-2);
   padding: calc(env(safe-area-inset-top, 0px) + var(--esp-2)) var(--esp-3) var(--esp-2);
-  background: var(--superficie);
-  border-bottom: 1px solid var(--borde);
+}
+
+#barra-superior button,
+#barra-superior nav.segmentado,
+#barra-superior .cuenta {
+  pointer-events: auto;
 }
 
 #controles-izquierda {
@@ -183,9 +194,8 @@ nav.segmentado {
 @media (orientation: landscape) and (max-height: 500px) {
   body {
     grid-template-columns: minmax(0, 1fr) 320px;
-    grid-template-rows: auto minmax(max(120px, 20dvh), 1fr) auto;
+    grid-template-rows: minmax(max(120px, 20dvh), 1fr) auto;
     grid-template-areas:
-      "barra barra"
       "globo panel"
       "reproductor panel";
   }
@@ -201,9 +211,8 @@ nav.segmentado {
 @media (min-width: 768px) {
   body {
     grid-template-columns: minmax(0, 1fr) 380px;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
     grid-template-areas:
-      "barra barra"
       "globo panel"
       "reproductor panel";
   }
