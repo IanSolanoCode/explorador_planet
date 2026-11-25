@@ -13,6 +13,7 @@ import {
   alternarMinimizado,
   crearIconoAltavoz,
 } from './reproductor-ui.js';
+import { iconoPausa, iconoPlay, iconoDetener, iconoPantallaCompleta } from './iconos.js';
 
 // TV: estado independiente del reproductor de radio.
 let videoActual = null;
@@ -36,7 +37,8 @@ function setEstadoTv(estado) {
 function actualizarBotonPausaTv() {
   if (!reproductorTvEls) return;
   const pausado = !videoActual || videoActual.paused;
-  reproductorTvEls.btnPausa.textContent = pausado ? '▶' : '⏸';
+  reproductorTvEls.btnPausa.textContent = '';
+  reproductorTvEls.btnPausa.appendChild(pausado ? iconoPlay(20) : iconoPausa(20));
   reproductorTvEls.btnPausa.setAttribute('aria-label', pausado ? 'Reanudar' : 'Pausar');
 }
 
@@ -154,7 +156,7 @@ function crearReproductorTv() {
   btnPausa.type = 'button';
   btnPausa.className = 'btn-control reproductor-pausa';
   btnPausa.setAttribute('aria-label', 'Pausar');
-  btnPausa.textContent = '⏸';
+  btnPausa.appendChild(iconoPausa(20));
   btnPausa.addEventListener('click', alternarPausaTv);
 
   const btnMute = document.createElement('button');
@@ -184,7 +186,7 @@ function crearReproductorTv() {
   btnPantalla.type = 'button';
   btnPantalla.className = 'btn-control reproductor-pantalla';
   btnPantalla.setAttribute('aria-label', 'Pantalla completa');
-  btnPantalla.textContent = '⛶';
+  btnPantalla.appendChild(iconoPantallaCompleta(20));
   btnPantalla.addEventListener('click', alternarPantallaCompleta);
   // Sin ninguna vía de pantalla completa (algunos navegadores), no se ofrece.
   if (!soportaPantallaCompleta()) btnPantalla.hidden = true;
@@ -193,7 +195,7 @@ function crearReproductorTv() {
   btnDetener.type = 'button';
   btnDetener.className = 'btn-control btn-detener reproductor-detener';
   btnDetener.setAttribute('aria-label', 'Detener');
-  btnDetener.textContent = '⏹';
+  btnDetener.appendChild(iconoDetener(20));
   btnDetener.addEventListener('click', detenerTv);
 
   // Minimizar y cerrar: comparten la preferencia minimizada con la radio.

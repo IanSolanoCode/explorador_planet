@@ -1,0 +1,212 @@
+/* ==========================================================================
+   reproductor.css — dock de radio y TV (tarjeta oscura fija en ambos temas).
+   El reproductor vive en el área "reproductor" de la cuadrícula de body
+   (ver layout.css); aquí se define su contenido y el estado minimizado.
+   ========================================================================== */
+
+/* --- Contenedor común (dock) --- */
+.reproductor {
+  background: var(--rep-bg);
+  border-top: 1px solid var(--rep-borde);
+  padding: var(--esp-2) var(--esp-3);
+  padding-bottom: calc(var(--esp-2) + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  gap: var(--esp-2);
+  align-items: center;
+  color: var(--rep-texto);
+}
+
+/* Radio expandida: [logo | nombre/estado | cerrar] + [controles]. */
+#radio-player.reproductor {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-areas:
+    "logo info cerrar"
+    "controles controles controles";
+}
+
+/* TV expandida: [pantalla | cerrar] + [info] + [controles]. */
+.reproductor--tv {
+  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-areas:
+    "pantalla cerrar"
+    "info info"
+    "controles controles";
+}
+
+/* --- Áreas --- */
+.reproductor-logo { grid-area: logo; }
+.tv-pantalla { grid-area: pantalla; }
+.reproductor-info { grid-area: info; min-width: 0; }
+.reproductor-controles { grid-area: controles; min-width: 0; }
+.reproductor-cerrar { grid-area: cerrar; }
+
+/* --- Logo de radio --- */
+.reproductor-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radio-s);
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--rep-superficie);
+  border: 1px solid var(--rep-borde);
+  color: var(--rep-texto-2);
+  overflow: hidden;
+}
+
+.reproductor-logo svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* --- Información (nombre con elipsis + estado) --- */
+.reproductor-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reproductor-nombre {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-600);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reproductor-estado {
+  font-size: var(--fs-12);
+  color: var(--rep-texto-2);
+}
+
+/* --- Pantalla de TV: 16:9 con alto máximo 32dvh --- */
+.tv-pantalla {
+  justify-self: center;
+  width: min(100%, calc(32dvh * 1.7778));
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: var(--radio-s);
+  overflow: hidden;
+}
+
+.tv-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/* --- Controles: cuadrícula flexible que no se desborda --- */
+.reproductor-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.reproductor-controles .volumen {
+  flex: 1 1 96px;
+  min-width: 96px;
+  height: 44px; /* zona táctil completa */
+  accent-color: var(--acento);
+}
+
+.btn-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--rep-superficie);
+  border: 1px solid var(--rep-borde);
+  border-radius: var(--radio-s);
+  color: var(--rep-texto);
+}
+
+.btn-control svg {
+  width: 20px;
+  height: 20px;
+}
+
+.btn-control:hover {
+  border-color: var(--rep-texto-2);
+}
+
+/* Botón de cierre: siempre visible y de 44px. */
+.reproductor-cerrar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--rep-superficie);
+  border: 1px solid var(--rep-borde);
+  border-radius: var(--radio-s);
+  color: var(--rep-texto);
+}
+
+.reproductor-cerrar svg {
+  width: 20px;
+  height: 20px;
+}
+
+.reproductor-cerrar:hover {
+  border-color: var(--rep-texto-2);
+}
+
+/* --- Estado minimizado (fila delgada en el mismo dock) ---
+   El <video> de TV NO se destruye: sigue dentro de .tv-pantalla como
+   miniatura de 96px. Solo se ocultan los controles secundarios. */
+.reproductor.minimizado .reproductor-logo,
+.reproductor.minimizado .reproductor-estado,
+.reproductor.minimizado .reproductor-mute,
+.reproductor.minimizado .volumen,
+.reproductor.minimizado .reproductor-detener,
+.reproductor.minimizado .reproductor-pantalla {
+  display: none;
+}
+
+#radio-player.reproductor.minimizado {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "info controles cerrar";
+}
+
+.reproductor--tv.minimizado {
+  grid-template-columns: 96px minmax(0, 1fr) auto auto;
+  grid-template-areas: "pantalla info controles cerrar";
+}
+
+.reproductor--tv.minimizado .tv-pantalla {
+  justify-self: start;
+  width: 96px;
+  height: 54px; /* 16:9 de 96px */
+  aspect-ratio: auto;
+}
+
+.reproductor--tv.minimizado .tv-video {
+  width: 96px;
+  height: 54px;
+}
+
+/* El chevron de minimizar rota para indicar "expandir" cuando está minimizado. */
+.reproductor.minimizado .reproductor-minimizar svg {
+  transform: rotate(180deg);
+}
+
+/* --- Pantalla completa del contenedor: el vídeo llena la pantalla --- */
+.reproductor--tv:fullscreen {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  padding: var(--esp-3);
+  background: #000;
+}
+
+.reproductor--tv:fullscreen .tv-pantalla {
+  justify-self: stretch;
+  width: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+}

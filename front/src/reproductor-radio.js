@@ -12,6 +12,7 @@ import {
   alternarMinimizado,
   crearIconoAltavoz,
 } from './reproductor-ui.js';
+import { iconoPausa, iconoPlay, iconoDetener } from './iconos.js';
 
 let audioActual = null;
 let emisoraActual = null; // { nombre, url, logo } que suena ahora
@@ -46,7 +47,7 @@ function crearReproductor() {
   btnPausa.type = 'button';
   btnPausa.className = 'btn-control reproductor-pausa';
   btnPausa.setAttribute('aria-label', 'Pausar');
-  btnPausa.textContent = '⏸';
+  btnPausa.appendChild(iconoPausa(20));
   btnPausa.addEventListener('click', alternarPausa);
 
   const btnMute = document.createElement('button');
@@ -75,7 +76,7 @@ function crearReproductor() {
   btnDetener.type = 'button';
   btnDetener.className = 'btn-control btn-detener reproductor-detener';
   btnDetener.setAttribute('aria-label', 'Detener');
-  btnDetener.textContent = '⏹';
+  btnDetener.appendChild(iconoDetener(20));
   btnDetener.addEventListener('click', detenerAudio);
 
   // Minimizar y cerrar: se crean aquí para compartir el estado minimizado.
@@ -130,7 +131,8 @@ function actualizarLogoReproductor(urlLogo) {
 function actualizarBotonPausa() {
   if (!reproductorEls) return;
   const pausado = !audioActual || audioActual.paused;
-  reproductorEls.btnPausa.textContent = pausado ? '▶' : '⏸';
+  reproductorEls.btnPausa.textContent = '';
+  reproductorEls.btnPausa.appendChild(pausado ? iconoPlay(20) : iconoPausa(20));
   reproductorEls.btnPausa.setAttribute('aria-label', pausado ? 'Reanudar' : 'Pausar');
 }
 
