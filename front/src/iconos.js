@@ -53,6 +53,14 @@ export function iconoPantallaCompleta(size = 20) {
   ]);
 }
 
+// Candado: acción "Bloquear" de las tarjetas (solo administración).
+export function iconoBloquear(size = 20) {
+  return trazos(crearSvg(size), [
+    { d: 'M6 11h12v9H6z', stroke: 'currentColor', sw: 2 },
+    { d: 'M9 11V8a3 3 0 0 1 6 0v3', stroke: 'currentColor', sw: 2 },
+  ]);
+}
+
 export function iconoCerrar(size = 20) {
   return trazos(crearSvg(size), [{ d: 'M6 6l12 12M18 6L6 18', stroke: 'currentColor', sw: 2 }]);
 }

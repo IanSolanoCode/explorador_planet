@@ -15,7 +15,7 @@ import {
   panelBloqueosVisible,
   renderBloqueosPanel,
 } from './admin-bloqueos.js';
-import { iconoCerrar } from './iconos.js';
+import { iconoBloquear, iconoCerrar } from './iconos.js';
 
 const MAX_MOTIVO = 255;
 
@@ -74,7 +74,9 @@ function crearBotonBloquear(item, tarjeta) {
   const boton = document.createElement('button');
   boton.type = 'button';
   boton.className = 'btn-bloquear';
-  boton.textContent = 'Bloquear';
+  // Icono en lugar de texto: la columna de acciones mantiene dos botones
+  // cuadrados de 44×44 (corazón y bloqueo) alineados en cualquier ancho.
+  boton.appendChild(iconoBloquear(20));
   const nombre = typeof item.name === 'string' && item.name ? item.name : 'este contenido';
   boton.setAttribute('aria-label', `Bloquear ${nombre}`);
   boton.title = 'Bloquear contenido';

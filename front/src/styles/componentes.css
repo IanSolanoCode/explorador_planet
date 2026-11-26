@@ -216,20 +216,25 @@
 }
 
 /* Botón Bloquear: visible solo para administradores (tokens.css lo oculta
-   con body:not(.es-admin) .btn-bloquear { display: none !important; }). */
+   con body:not(.es-admin) .btn-bloquear { display: none !important; }).
+   Cuadrado de 44×44 como el corazón, para que la columna de acciones quede
+   alineada y el objetivo táctil cumpla el mínimo. */
 .btn-bloquear {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0 var(--esp-3);
+  width: 44px;
+  height: 44px;
+  padding: 0;
   background: var(--error-bg);
   border: 1px solid transparent;
-  border-radius: var(--radio-pildora);
+  border-radius: var(--radio-s);
   color: var(--error-texto);
-  font-size: var(--fs-14);
-  font-weight: var(--fw-600);
-  white-space: nowrap;
+}
+
+.btn-bloquear svg {
+  width: 20px;
+  height: 20px;
 }
 
 .btn-bloquear:hover {
