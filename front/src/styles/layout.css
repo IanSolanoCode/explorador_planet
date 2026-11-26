@@ -94,6 +94,14 @@ nav.segmentado {
 
 .btn-icono svg { width: 24px; height: 24px; }
 
+/* Tema: se muestra solo el icono del modo al que se puede cambiar. En claro
+   se ve la luna (pasar a oscuro) y en oscuro el sol (pasar a claro), evitando
+   los dos iconos apiñados dentro del botón. */
+html[data-theme="light"] .icono-sol,
+html[data-theme="dark"] .icono-luna {
+  display: none;
+}
+
 .btn-icono:hover { filter: brightness(1.12); }
 
 .btn-cuenta {
