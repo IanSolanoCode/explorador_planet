@@ -196,17 +196,153 @@
   transform: rotate(180deg);
 }
 
-/* --- Pantalla completa del contenedor: el vídeo llena la pantalla --- */
+/* ==========================================================================
+   Pantalla completa del contenedor.
+   El elemento a pantalla completa ya mide el viewport: se usa 100% × 100%
+   (no 100vw × 100dvh). El vídeo ocupa toda el área, centrado con
+   object-fit: contain y fondo negro; la info, los controles y la X se
+   superponen encima para no robar altura.
+   ========================================================================== */
+
+/* Estándar. */
 .reproductor--tv:fullscreen {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto auto;
-  padding: var(--esp-3);
+  grid-template-areas:
+    "pantalla"
+    "info"
+    "controles";
+  gap: 0;
+  padding: 0;
   background: #000;
 }
 
 .reproductor--tv:fullscreen .tv-pantalla {
+  /* Ocupa todas las filas para quedar detrás de la info y los controles. */
+  grid-area: 1 / 1 / -1 / -1;
+  align-self: stretch;
   justify-self: stretch;
+  z-index: 0;
   width: 100%;
+  height: 100%;
   max-height: none;
   aspect-ratio: auto;
   border-radius: 0;
+}
+
+.reproductor--tv:fullscreen .tv-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.reproductor--tv:fullscreen .reproductor-info {
+  z-index: 1;
+  padding: var(--esp-1) calc(env(safe-area-inset-right, 0px) + var(--esp-3)) 0
+    calc(env(safe-area-inset-left, 0px) + var(--esp-3));
+  background: rgba(0, 0, 0, 0.88);
+}
+
+.reproductor--tv:fullscreen .reproductor-controles {
+  z-index: 1;
+  padding: var(--esp-2) calc(env(safe-area-inset-right, 0px) + var(--esp-3))
+    calc(env(safe-area-inset-bottom, 0px) + var(--esp-2))
+    calc(env(safe-area-inset-left, 0px) + var(--esp-3));
+  background: rgba(0, 0, 0, 0.88);
+  border-top: 1px solid var(--rep-borde);
+}
+
+.reproductor--tv:fullscreen .reproductor-cerrar {
+  position: absolute;
+  grid-area: auto;
+  top: calc(env(safe-area-inset-top, 0px) + var(--esp-2));
+  right: calc(env(safe-area-inset-right, 0px) + var(--esp-2));
+  z-index: 2;
+}
+
+/* Prefijado (Safari antiguo). Reglas separadas: nunca en la misma lista. */
+.reproductor--tv:-webkit-full-screen {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "pantalla"
+    "info"
+    "controles";
+  gap: 0;
+  padding: 0;
+  background: #000;
+}
+
+.reproductor--tv:-webkit-full-screen .tv-pantalla {
+  grid-area: 1 / 1 / -1 / -1;
+  align-self: stretch;
+  justify-self: stretch;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.reproductor--tv:-webkit-full-screen .tv-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.reproductor--tv:-webkit-full-screen .reproductor-info {
+  z-index: 1;
+  padding: var(--esp-1) calc(env(safe-area-inset-right, 0px) + var(--esp-3)) 0
+    calc(env(safe-area-inset-left, 0px) + var(--esp-3));
+  background: rgba(0, 0, 0, 0.88);
+}
+
+.reproductor--tv:-webkit-full-screen .reproductor-controles {
+  z-index: 1;
+  padding: var(--esp-2) calc(env(safe-area-inset-right, 0px) + var(--esp-3))
+    calc(env(safe-area-inset-bottom, 0px) + var(--esp-2))
+    calc(env(safe-area-inset-left, 0px) + var(--esp-3));
+  background: rgba(0, 0, 0, 0.88);
+  border-top: 1px solid var(--rep-borde);
+}
+
+.reproductor--tv:-webkit-full-screen .reproductor-cerrar {
+  position: absolute;
+  grid-area: auto;
+  top: calc(env(safe-area-inset-top, 0px) + var(--esp-2));
+  right: calc(env(safe-area-inset-right, 0px) + var(--esp-2));
+  z-index: 2;
+}
+
+/* Auto-ocultado tras ~3 s reproduciendo (lo gestiona reproductor-tv.js). La
+   transición la anula el bloque global de prefers-reduced-motion. */
+.reproductor--tv:fullscreen .reproductor-info,
+.reproductor--tv:fullscreen .reproductor-controles,
+.reproductor--tv:fullscreen .reproductor-cerrar {
+  transition: opacity 180ms ease, visibility 180ms ease;
+}
+
+.reproductor--tv:-webkit-full-screen .reproductor-info,
+.reproductor--tv:-webkit-full-screen .reproductor-controles,
+.reproductor--tv:-webkit-full-screen .reproductor-cerrar {
+  transition: opacity 180ms ease, visibility 180ms ease;
+}
+
+.reproductor--tv:fullscreen.controles-ocultos .reproductor-info,
+.reproductor--tv:fullscreen.controles-ocultos .reproductor-controles,
+.reproductor--tv:fullscreen.controles-ocultos .reproductor-cerrar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.reproductor--tv:-webkit-full-screen.controles-ocultos .reproductor-info,
+.reproductor--tv:-webkit-full-screen.controles-ocultos .reproductor-controles,
+.reproductor--tv:-webkit-full-screen.controles-ocultos .reproductor-cerrar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }

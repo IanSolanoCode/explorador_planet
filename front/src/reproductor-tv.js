@@ -23,6 +23,13 @@ let reproductorTvEls = null;
 let intentoTv = 0; // invalida arranques asíncronos antiguos (import de hls.js)
 let HlsClase = null; // módulo hls.js cargado bajo demanda
 
+// Pantalla completa: el auto-ocultado de controles y el bloqueo de orientación
+// se piden una sola vez por entrada. El temporizador se cancela al pausar,
+// salir de pantalla completa o cerrar el reproductor.
+const RETARDO_OCULTAR_CONTROLES = 3000;
+let temporizadorControles = null;
+let orientacionSolicitada = false;
+
 function setEstadoTv(estado) {
   if (!reproductorTvEls) return;
   const textos = {
@@ -78,20 +85,154 @@ function alternarSilencioTv() {
   actualizarBotonSilencioTv();
 }
 
+// --- Pantalla completa: orientación, auto-ocultado y salida ---
+
+// Cubre tanto la API estándar como la prefijada de Safari antiguo.
+function pantallaCompletaActiva(contenedor) {
+  return (
+    document.fullscreenElement === contenedor ||
+    document.webkitFullscreenElement === contenedor
+  );
+}
+
+// Pide el bloqueo horizontal una sola vez por entrada. La promesa puede
+// rechazarse (escritorio, permisos, iOS): se ignora. Si el vídeo ya es
+// vertical, girar la pantalla no aporta nada y no se pide.
+function bloquearOrientacionHorizontal() {
+  if (orientacionSolicitada) return;
+  orientacionSolicitada = true;
+
+  if (videoActual && videoActual.videoHeight > videoActual.videoWidth) return;
+
+  try {
+    const orientacion = window.screen && window.screen.orientation;
+    if (!orientacion || typeof orientacion.lock !== 'function') return;
+    const intento = orientacion.lock('landscape');
+    if (intento && typeof intento.catch === 'function') intento.catch(() => {});
+  } catch {
+    // Navegador sin soporte: la pantalla completa sigue funcionando.
+  }
+}
+
+// El evento fullscreenchange cubre el gesto de atrás de Android y Escape.
+function liberarOrientacionHorizontal() {
+  orientacionSolicitada = false;
+  try {
+    const orientacion = window.screen && window.screen.orientation;
+    if (orientacion && typeof orientacion.unlock === 'function') orientacion.unlock();
+  } catch {
+    // Sin soporte: no hay bloqueo que liberar.
+  }
+}
+
+function limpiarTemporizadorControles() {
+  if (temporizadorControles !== null) {
+    clearTimeout(temporizadorControles);
+    temporizadorControles = null;
+  }
+}
+
+// Solo el foco de teclado mantiene los controles visibles. `:focus-visible`
+// evita que un clic con puntero los deje fijos para siempre.
+function focoTecladoDentro(contenedor) {
+  const activo = document.activeElement;
+  if (!activo || activo === document.body || !contenedor.contains(activo)) return false;
+  try {
+    return activo.matches(':focus-visible');
+  } catch {
+    return true;
+  }
+}
+
+function ocultarControlesPantallaCompleta() {
+  temporizadorControles = null;
+  if (!reproductorTvEls) return;
+  const { contenedor } = reproductorTvEls;
+  if (!pantallaCompletaActiva(contenedor)) return;
+  if (!videoActual || videoActual.paused) return;
+  if (focoTecladoDentro(contenedor)) return;
+  contenedor.classList.add('controles-ocultos');
+}
+
+function programarOcultadoControles() {
+  limpiarTemporizadorControles();
+  if (!reproductorTvEls) return;
+  const { contenedor } = reproductorTvEls;
+  if (!pantallaCompletaActiva(contenedor)) return;
+  if (!videoActual || videoActual.paused) return;
+  temporizadorControles = setTimeout(ocultarControlesPantallaCompleta, RETARDO_OCULTAR_CONTROLES);
+}
+
+function mostrarControlesPantallaCompleta() {
+  if (!reproductorTvEls) return;
+  reproductorTvEls.contenedor.classList.remove('controles-ocultos');
+  programarOcultadoControles();
+}
+
+// Toque sobre el vídeo: alterna la visibilidad de info, controles y X. En
+// pausa no se ocultan, para no dejar la pantalla sin salida visible.
+function alternarControlesPantallaCompleta() {
+  if (!reproductorTvEls) return;
+  const { contenedor } = reproductorTvEls;
+  if (!pantallaCompletaActiva(contenedor)) return;
+  if (!videoActual || videoActual.paused) {
+    mostrarControlesPantallaCompleta();
+    return;
+  }
+  if (contenedor.classList.contains('controles-ocultos')) {
+    mostrarControlesPantallaCompleta();
+  } else {
+    limpiarTemporizadorControles();
+    contenedor.classList.add('controles-ocultos');
+  }
+}
+
+function manejarCambioPantallaCompleta() {
+  if (!reproductorTvEls) return;
+  const { contenedor, btnPantalla } = reproductorTvEls;
+  const activa = pantallaCompletaActiva(contenedor);
+
+  btnPantalla.setAttribute(
+    'aria-label',
+    activa ? 'Salir de pantalla completa' : 'Pantalla completa'
+  );
+
+  if (activa) {
+    // Si ya se pidió tras resolver requestFullscreen, el marcador lo evita.
+    bloquearOrientacionHorizontal();
+    contenedor.classList.remove('controles-ocultos');
+    programarOcultadoControles();
+  } else {
+    limpiarTemporizadorControles();
+    contenedor.classList.remove('controles-ocultos');
+    liberarOrientacionHorizontal();
+  }
+}
+
 function alternarPantallaCompleta() {
   if (!reproductorTvEls) return;
   const contenedor = reproductorTvEls.contenedor;
   const video = videoActual;
 
   // Ya en pantalla completa del contenedor: salir.
-  if (document.fullscreenElement === contenedor) {
+  if (pantallaCompletaActiva(contenedor)) {
     if (typeof document.exitFullscreen === 'function') document.exitFullscreen();
+    else if (typeof document.webkitExitFullscreen === 'function') document.webkitExitFullscreen();
     return;
   }
 
-  // Pantalla completa del contenedor (incluye los controles propios).
+  // Pantalla completa del contenedor (incluye los controles propios). El
+  // bloqueo de orientación se pide después de entrar, una sola vez.
   if (typeof contenedor.requestFullscreen === 'function') {
-    contenedor.requestFullscreen().catch(() => {});
+    const intento = contenedor.requestFullscreen();
+    if (intento && typeof intento.then === 'function') {
+      intento
+        .then(() => {
+          bloquearOrientacionHorizontal();
+          programarOcultadoControles();
+        })
+        .catch(() => {});
+    }
     return;
   }
   if (typeof contenedor.webkitRequestFullscreen === 'function') {
@@ -99,7 +240,7 @@ function alternarPantallaCompleta() {
     return;
   }
 
-  // iPhone: pantalla completa solo del <video> (sin controles propios).
+  // iPhone: pantalla completa nativa del <video>, sin bloqueo ni giros CSS.
   if (video && typeof video.webkitEnterFullscreen === 'function') {
     video.webkitEnterFullscreen();
   }
@@ -224,14 +365,35 @@ function crearReproductorTv() {
     aplicarMinimizado(contenedor, btnMinimizar);
   });
 
-  // Refleja el estado real de pantalla completa en el aria-label.
-  document.addEventListener('fullscreenchange', () => {
-    const activa = document.fullscreenElement === contenedor;
-    btnPantalla.setAttribute(
-      'aria-label',
-      activa ? 'Salir de pantalla completa' : 'Pantalla completa'
-    );
+  // Toque en el vídeo: muestra u oculta info/controles/X en pantalla completa.
+  pantalla.addEventListener('click', alternarControlesPantallaCompleta);
+
+  // El foco de teclado y la interacción con los controles reinician el
+  // temporizador para que no desaparezcan mientras se usan.
+  contenedor.addEventListener('focusin', () => {
+    if (!pantallaCompletaActiva(contenedor)) return;
+    mostrarControlesPantallaCompleta();
   });
+  contenedor.addEventListener('focusout', () => {
+    if (!pantallaCompletaActiva(contenedor)) return;
+    programarOcultadoControles();
+  });
+  contenedor.addEventListener('pointerdown', (evento) => {
+    if (!pantallaCompletaActiva(contenedor)) return;
+    if (evento.target.closest('.reproductor-controles, .reproductor-cerrar')) {
+      mostrarControlesPantallaCompleta();
+    }
+  });
+  // Arrastrar el volumen mantiene los controles visibles mientras se usa.
+  contenedor.addEventListener('input', (evento) => {
+    if (!pantallaCompletaActiva(contenedor)) return;
+    if (evento.target.closest('.reproductor-controles')) mostrarControlesPantallaCompleta();
+  });
+
+  // Refleja el estado real de pantalla completa (incluye el prefijado) y
+  // libera el bloqueo de orientación al salir con atrás o Escape.
+  document.addEventListener('fullscreenchange', manejarCambioPantallaCompleta);
+  document.addEventListener('webkitfullscreenchange', manejarCambioPantallaCompleta);
 
   reproductorTvEls = {
     contenedor,
@@ -254,6 +416,8 @@ function crearReproductorTv() {
 
 // Libera hls.js y el <video> actual sin tocar la visibilidad del reproductor.
 function limpiarReproductorTv() {
+  limpiarTemporizadorControles();
+
   if (hlsActual) {
     // destroy() detiene descargas y elimina los listeners internos.
     hlsActual.destroy();
@@ -277,18 +441,21 @@ function detenerTv() {
   intentoTv += 1; // Invalida cualquier arranque asíncrono pendiente.
 
   // No dejar el navegador en pantalla completa sobre un reproductor oculto.
-  if (
-    reproductorTvEls &&
-    document.fullscreenElement === reproductorTvEls.contenedor &&
-    typeof document.exitFullscreen === 'function'
-  ) {
-    document.exitFullscreen();
+  if (reproductorTvEls && pantallaCompletaActiva(reproductorTvEls.contenedor)) {
+    if (typeof document.exitFullscreen === 'function') document.exitFullscreen();
+    else if (typeof document.webkitExitFullscreen === 'function') document.webkitExitFullscreen();
   }
+
+  // fullscreenchange también libera; se repite aquí para cubrir el cierre
+  // cuando la salida de pantalla completa no llegó a disparar el evento.
+  limpiarTemporizadorControles();
+  liberarOrientacionHorizontal();
 
   limpiarReproductorTv();
 
   if (reproductorTvEls) {
     reproductorTvEls.contenedor.hidden = true;
+    reproductorTvEls.contenedor.classList.remove('controles-ocultos');
     setEstadoTv('inactivo');
     // Limpia la clase minimizado (la X ya reseteó la preferencia).
     aplicarMinimizado(reproductorTvEls.contenedor, reproductorTvEls.btnMinimizar);
@@ -323,6 +490,7 @@ async function reproducirCanal(streamUrl, nombre) {
 
   canalActual = { nombre, url: streamUrl };
   reproductorTvEls.contenedor.hidden = false;
+  reproductorTvEls.contenedor.classList.remove('controles-ocultos');
   reproductorTvEls.nombre.textContent = nombre;
   // Hereda la preferencia minimizada compartida (no se resetea al cambiar).
   aplicarMinimizado(reproductorTvEls.contenedor, reproductorTvEls.btnMinimizar);
@@ -342,6 +510,7 @@ async function reproducirCanal(streamUrl, nombre) {
     if (video !== videoActual) return;
     setEstadoTv('reproduciendo');
     actualizarBotonPausaTv();
+    programarOcultadoControles();
   });
 
   video.addEventListener('waiting', () => {
@@ -355,8 +524,16 @@ async function reproducirCanal(streamUrl, nombre) {
     actualizarBotonPausaTv();
   });
 
-  video.addEventListener('play', actualizarBotonPausaTv);
-  video.addEventListener('pause', actualizarBotonPausaTv);
+  video.addEventListener('play', () => {
+    actualizarBotonPausaTv();
+    programarOcultadoControles();
+  });
+  video.addEventListener('pause', () => {
+    actualizarBotonPausaTv();
+    // En pausa los controles quedan siempre visibles.
+    limpiarTemporizadorControles();
+    if (reproductorTvEls) reproductorTvEls.contenedor.classList.remove('controles-ocultos');
+  });
 
   actualizarBotonSilencioTv();
   actualizarBotonPausaTv();

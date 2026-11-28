@@ -48,6 +48,10 @@ const claro = {
   acento: '#ffd700', acentoTexto: '#111111', acentoIcono: '#8a6d00',
 };
 const rep = { superficie: '#1D1F29', texto: '#F3F3F0', texto2: '#A3A6B3', borde: '#70747E' };
+// Pantalla completa de TV: overlay negro al 88 % sobre el peor fondo posible
+// (una escena blanca). Los iconos van sobre botones opacos, pero el borde y el
+// texto de la barra sí quedan sobre este compuesto.
+const repOverlayBlanco = mezclar(NEGRO, BLANCO, 0.88);
 
 const supOscSobreNegro = mezclar(oscuro.superficie, NEGRO, 0.92);
 const supOscSobreBlanco = mezclar(oscuro.superficie, BLANCO, 0.92);
@@ -89,6 +93,8 @@ agregar('C borde sobre superficie 92%/negro', claro.borde, supClaroSobreNegro, 3
 agregar('R texto/superficie', rep.texto, rep.superficie, 4.5);
 agregar('R texto2/superficie', rep.texto2, rep.superficie, 4.5);
 agregar('R borde/superficie', rep.borde, rep.superficie, 3);
+agregar('R icono/overlay 88%/blanco', rep.texto, repOverlayBlanco, 3);
+agregar('R borde/overlay 88%/blanco', rep.borde, repOverlayBlanco, 3);
 
 let fallos = 0;
 for (const { nombre, fg, bg, umbral } of filas) {
@@ -120,4 +126,5 @@ for (const [nombre, f1, f2] of temas) {
 console.log('');
 console.log('Superficie 92% oscura/negro =', supOscSobreNegro, '| /blanco =', supOscSobreBlanco);
 console.log('Superficie 92% clara/negro =', supClaroSobreNegro);
+console.log('Overlay TV 88% negro/blanco =', repOverlayBlanco);
 console.log(fallos ? `\nHAY ${fallos} PAR(ES) QUE FALLA(N)` : '\nTodos los pares pasan.');
