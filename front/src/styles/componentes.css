@@ -178,11 +178,15 @@
   min-width: 0;
 }
 
-/* --- Columna de acciones (corazón y bloqueo), separación de 8px --- */
+/* --- Fila de acciones (corazón y bloqueo), separación de 8px --- */
+/* En fila: dos botones de 44 px suman 96 px de ancho y no aumentan el alto de
+   la tarjeta. En pantallas estrechas el texto se ajusta (minmax(0,1fr)) sin
+   desbordar; los dos objetivos táctiles siguen siendo de 44×44. */
 .emisora-acciones {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: var(--esp-2);
 }
 
