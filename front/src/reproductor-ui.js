@@ -11,6 +11,7 @@ export function crearBotonCerrar(alCerrar) {
   boton.type = 'button';
   boton.className = 'reproductor-cerrar';
   boton.setAttribute('aria-label', 'Cerrar reproductor');
+  boton.title = 'Cerrar reproductor';
   boton.appendChild(iconoCerrar(20));
   boton.addEventListener('click', (evento) => {
     // No propaga el toque: cerrar no debe expandir la miniatura.
@@ -29,6 +30,7 @@ export function crearBotonMinimizar(alAlternar) {
   boton.type = 'button';
   boton.className = 'btn-control reproductor-minimizar';
   boton.setAttribute('aria-label', 'Minimizar reproductor');
+  boton.title = 'Minimizar reproductor';
   boton.setAttribute('aria-expanded', 'true');
   boton.appendChild(iconoMinimizar(20));
   boton.addEventListener('click', alAlternar);
@@ -47,6 +49,7 @@ export function aplicarMinimizado(contenedor, btnMinimizar) {
   contenedor.classList.toggle('minimizado', minimizado);
   btnMinimizar.setAttribute('aria-expanded', minimizado ? 'false' : 'true');
   btnMinimizar.setAttribute('aria-label', minimizado ? 'Expandir reproductor' : 'Minimizar reproductor');
+  btnMinimizar.title = minimizado ? 'Expandir reproductor' : 'Minimizar reproductor';
 }
 
 export function alternarMinimizado(contenedor, btnMinimizar) {

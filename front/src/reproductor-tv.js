@@ -327,6 +327,7 @@ function crearReproductorTv() {
   btnPantalla.type = 'button';
   btnPantalla.className = 'btn-control reproductor-pantalla';
   btnPantalla.setAttribute('aria-label', 'Pantalla completa');
+  btnPantalla.title = 'Pantalla completa';
   btnPantalla.appendChild(iconoPantallaCompleta(20));
   btnPantalla.addEventListener('click', alternarPantallaCompleta);
   // Sin ninguna vía de pantalla completa (algunos navegadores), no se ofrece.
@@ -336,6 +337,7 @@ function crearReproductorTv() {
   btnDetener.type = 'button';
   btnDetener.className = 'btn-control btn-detener reproductor-detener';
   btnDetener.setAttribute('aria-label', 'Detener');
+  btnDetener.title = 'Detener';
   btnDetener.appendChild(iconoDetener(20));
   btnDetener.addEventListener('click', detenerTv);
 
@@ -351,10 +353,16 @@ function crearReproductorTv() {
   controles.appendChild(btnPantalla);
   controles.appendChild(btnDetener);
   controles.appendChild(btnMinimizar);
-  contenedor.appendChild(pantalla);
+  // Marco del vídeo: agrupa la pantalla y la X para que esta quede anclada a
+  // la esquina real del vídeo, no a la del dock (que puede ser más ancho).
+  const marco = document.createElement('div');
+  marco.className = 'tv-marco';
+  marco.appendChild(pantalla);
+  marco.appendChild(btnCerrar);
+
+  contenedor.appendChild(marco);
   contenedor.appendChild(info);
   contenedor.appendChild(controles);
-  contenedor.appendChild(btnCerrar);
   document.body.appendChild(contenedor);
 
   // Con la miniatura (minimizado), un toque fuera de los botones expande.

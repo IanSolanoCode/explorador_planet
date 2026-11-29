@@ -24,13 +24,33 @@
     "controles controles controles";
 }
 
-/* TV expandida: [pantalla | cerrar] + [info] + [controles]. */
+/* TV expandida: [marco: vídeo + X] + info + controles. El marco mide lo mismo
+   que el vídeo, así la X queda siempre en la esquina real de la pantalla y no
+   flota en el hueco vacío cuando el vídeo no llena el ancho (escritorio o
+   móvil apaisado). */
 .reproductor--tv {
-  grid-template-columns: minmax(0, 1fr) 44px;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
-    "pantalla cerrar"
-    "info info"
-    "controles controles";
+    "pantalla"
+    "info"
+    "controles";
+}
+
+.tv-marco {
+  grid-area: pantalla;
+  position: relative;
+  justify-self: center;
+  width: min(100%, calc(32dvh * 1.7778));
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.reproductor--tv:not(.minimizado) .reproductor-cerrar {
+  position: absolute;
+  top: var(--esp-2);
+  right: var(--esp-2);
+  z-index: 2;
 }
 
 /* --- Áreas --- */
@@ -80,11 +100,10 @@
   color: var(--rep-texto-2);
 }
 
-/* --- Pantalla de TV: 16:9 con alto máximo 32dvh --- */
+/* --- Pantalla de TV: rellena el marco 16:9 (el alto máximo lo fija el marco) --- */
 .tv-pantalla {
-  justify-self: center;
-  width: min(100%, calc(32dvh * 1.7778));
-  aspect-ratio: 16 / 9;
+  width: 100%;
+  height: 100%;
   background: #000;
   border-radius: var(--radio-s);
   overflow: hidden;
@@ -179,6 +198,12 @@
   grid-template-areas: "pantalla info controles cerrar";
 }
 
+/* Minimizado: el marco desaparece como caja y sus hijos (vídeo y X) vuelven a
+   ser celdas del dock, cada uno en su columna. */
+.reproductor--tv.minimizado .tv-marco {
+  display: contents;
+}
+
 .reproductor--tv.minimizado .tv-pantalla {
   justify-self: start;
   width: 96px;
@@ -218,16 +243,22 @@
   background: #000;
 }
 
-.reproductor--tv:fullscreen .tv-pantalla {
-  /* Ocupa todas las filas para quedar detrás de la info y los controles. */
+.reproductor--tv:fullscreen .tv-marco {
+  /* Ocupa todas las filas para quedar detrás de la info y los controles.
+     Sin z-index: así la X (z-index 2) no queda atrapada por el contexto de
+     apilamiento del marco y puede ir por encima de info/controles. */
   grid-area: 1 / 1 / -1 / -1;
   align-self: stretch;
   justify-self: stretch;
-  z-index: 0;
   width: 100%;
   height: 100%;
-  max-height: none;
+  max-width: none;
   aspect-ratio: auto;
+}
+
+.reproductor--tv:fullscreen .tv-pantalla {
+  width: 100%;
+  height: 100%;
   border-radius: 0;
 }
 
@@ -275,15 +306,20 @@
   background: #000;
 }
 
-.reproductor--tv:-webkit-full-screen .tv-pantalla {
+.reproductor--tv:-webkit-full-screen .tv-marco {
+  /* Mismo criterio que la regla estándar: sin z-index para no atrapar la X. */
   grid-area: 1 / 1 / -1 / -1;
   align-self: stretch;
   justify-self: stretch;
-  z-index: 0;
   width: 100%;
   height: 100%;
-  max-height: none;
+  max-width: none;
   aspect-ratio: auto;
+}
+
+.reproductor--tv:-webkit-full-screen .tv-pantalla {
+  width: 100%;
+  height: 100%;
   border-radius: 0;
 }
 

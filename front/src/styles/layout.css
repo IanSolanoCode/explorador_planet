@@ -32,9 +32,12 @@ body {
   right: 0;
   z-index: var(--z-ui);
   pointer-events: none;
+  /* Una sola línea también en móvil: los controles a la izquierda y las
+     pestañas Radio/TV a la derecha, sin una segunda fila que parezca
+     descolgada sobre el globo. */
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  flex-direction: row;
+  align-items: center;
   gap: var(--esp-2);
   padding: calc(env(safe-area-inset-top, 0px) + var(--esp-2)) var(--esp-3) var(--esp-2);
 }
@@ -50,17 +53,39 @@ body {
   align-items: center;
   gap: var(--esp-2);
   min-width: 0;
+  /* Ocupa el espacio libre y empuja las pestañas al extremo derecho. */
+  flex: 1 1 auto;
 }
 
 nav.segmentado {
   display: flex;
   align-items: center;
   align-self: center;
+  flex: 0 0 auto;
   gap: 0;
   background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio-pildora);
   padding: 3px;
+}
+
+/* En teléfonos estrechos el nombre completo de la cuenta no cabe junto a las
+   pestañas: se conserva el avatar y el nombre sigue en el aria-label. */
+@media (max-width: 479px) {
+  .cuenta-nombre { display: none; }
+  .btn-cuenta {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+/* 320 px es el mínimo probado; por debajo, recorta solo el margen lateral. */
+@media (max-width: 319px) {
+  #barra-superior {
+    padding-left: var(--esp-2);
+    padding-right: var(--esp-2);
+  }
 }
 
 .segmentado .tab-btn {
@@ -194,6 +219,13 @@ html[data-theme="dark"] .icono-luna {
     body:has(#tv-player:not([hidden]):not(.minimizado)) #sidebar:not(.hidden) {
       max-height: 64px;
       overflow: hidden;
+    }
+
+    /* Al plegar no basta con limitar la altura: si la hoja estaba desplazada,
+       se vería un trozo de tarjeta cortado. Se oculta el contenido y quedan
+       solo el asa y la X, que es el estado plegado previsto. */
+    body:has(#tv-player:not([hidden]):not(.minimizado)) #sidebar:not(.hidden) #country-info {
+      display: none;
     }
   }
 }
