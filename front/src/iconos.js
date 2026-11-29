@@ -78,18 +78,27 @@ export function iconoAltavoz(mudo, size = 20) {
 }
 
 // Logotipo de canal/emisora cuando no hay imagen: 'tv' o 'radio'.
+// Se dibujan como objetos reconocibles (televisor con antena y base; radio con
+// antena, dial y rejilla) para que se distingan de un vistazo en la lista.
 export function iconoLogo(tipo, size = 20) {
   if (tipo === 'tv') {
     return trazos(crearSvg(size), [
-      { d: 'M4 7h16v10H4z', stroke: 'currentColor', sw: 2 },
-      { d: 'M8 4l4 3 4-3', stroke: 'currentColor', sw: 2 },
+      // Pantalla redondeada.
+      { d: 'M5 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z', stroke: 'currentColor', sw: 2 },
+      // Antena en V sobre la pantalla.
+      { d: 'M8 3l4 4 4-4', stroke: 'currentColor', sw: 2 },
+      // Base.
+      { d: 'M9 21h6', stroke: 'currentColor', sw: 2 },
     ]);
   }
   return trazos(crearSvg(size), [
-    { d: 'M5 9h14v9H5z', stroke: 'currentColor', sw: 2 },
-    { d: 'M9 9v4M15 9v4', stroke: 'currentColor', sw: 2 },
-    { d: 'M6 20a6 6 0 0 0 12 0', stroke: 'currentColor', sw: 2 },
-    { d: 'M7 18a4 4 0 0 1 10 0', stroke: 'currentColor', sw: 2 },
-    { d: 'M12 6a2 2 0 0 1 2 2', stroke: 'currentColor', sw: 2 },
+    // Cuerpo.
+    { d: 'M4 9h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z', stroke: 'currentColor', sw: 2 },
+    // Antena.
+    { d: 'M6 9l2-5', stroke: 'currentColor', sw: 2 },
+    // Dial.
+    { d: 'M7 13a2 2 0 1 0 0 4 2 2 0 1 0 0-4', stroke: 'currentColor', sw: 2 },
+    // Rejilla del altavoz.
+    { d: 'M13 13h6M13 16h6', stroke: 'currentColor', sw: 2 },
   ]);
 }
