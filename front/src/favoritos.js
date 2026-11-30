@@ -302,6 +302,11 @@ function crearTarjetaFavorito(item) {
 }
 
 function renderFavoritosPanel(estado = {}) {
+  // Una respuesta lenta puede llegar después de que el usuario salga de la
+  // vista (segundo clic en el corazón, X o clic en un país). En ese caso no se
+  // reabre el panel: quedaría visible con el corazón desmarcado.
+  if (!leerEstado('vistaFavoritos')) return;
+
   const sidebar = document.getElementById('country-info');
   const countryName = document.getElementById('country-name');
   const codigo = document.getElementById('country-code');
