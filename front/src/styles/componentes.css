@@ -18,6 +18,9 @@
 
 #country-name {
   margin: 0;
+  /* Reserva el hueco de la X del panel (44 px + 8 px) para que el título
+     envuelva antes de quedar debajo del botón. */
+  padding-right: 52px;
   font-size: var(--fs-20);
   font-weight: var(--fw-700);
   overflow-wrap: anywhere;

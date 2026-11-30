@@ -161,12 +161,15 @@ html[data-theme="dark"] .icono-luna {
 }
 
 /* --- Hoja / panel --- */
+/* La X comparte fila con el contenido (no ocupa una fila propia): así queda a
+   la altura del título y la lista empieza arriba, aunque haya pocos canales.
+   En móvil, el asa conserva su fila encima del contenido. */
 #sidebar {
   display: grid;
-  grid-template-columns: 1fr 44px;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
-    "asa cerrar"
-    "contenido contenido";
+    "asa"
+    "contenido";
   background: var(--superficie);
   border-top: 1px solid var(--borde);
   max-height: 45dvh;
@@ -197,7 +200,10 @@ html[data-theme="dark"] .icono-luna {
 }
 
 .hoja-cerrar {
-  grid-area: cerrar;
+  grid-area: contenido;
+  justify-self: end;
+  align-self: start;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -207,6 +213,12 @@ html[data-theme="dark"] .icono-luna {
 }
 
 .hoja-cerrar:hover { color: var(--texto); }
+
+/* Plegada: solo asa + X. La X sube a la fila del asa para que la hoja siga
+   midiendo 64 px en vez de sumar una fila de contenido vacía. */
+#sidebar.plegada .hoja-cerrar {
+  grid-area: asa;
+}
 
 #country-info { grid-area: contenido; min-width: 0; min-height: 0; }
 
@@ -226,6 +238,11 @@ html[data-theme="dark"] .icono-luna {
        solo el asa y la X, que es el estado plegado previsto. */
     body:has(#tv-player:not([hidden]):not(.minimizado)) #sidebar:not(.hidden) #country-info {
       display: none;
+    }
+
+    /* Sin contenido, la X vuelve a la fila del asa para no quedar recortada. */
+    body:has(#tv-player:not([hidden]):not(.minimizado)) #sidebar:not(.hidden) .hoja-cerrar {
+      grid-area: asa;
     }
   }
 }
@@ -285,8 +302,6 @@ html[data-theme="dark"] .icono-luna {
   #sidebar {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "cerrar"
       "contenido";
   }
-  .hoja-cerrar { justify-self: end; }
 }
