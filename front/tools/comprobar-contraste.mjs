@@ -48,6 +48,9 @@ const claro = {
   acento: '#ffd700', acentoTexto: '#111111', acentoIcono: '#8a6d00',
 };
 const rep = { superficie: '#1D1F29', texto: '#F3F3F0', texto2: '#A3A6B3', borde: '#70747E' };
+// Fondo real del dock y del popover de volumen (--rep-bg). Es más oscuro que
+// --rep-superficie, así que sus pares se miden por separado.
+const repFondo = '#14151C';
 // Pantalla completa de TV: overlay negro al 88 % sobre el peor fondo posible
 // (una escena blanca). Los iconos van sobre botones opacos, pero el borde y el
 // texto de la barra sí quedan sobre este compuesto.
@@ -59,7 +62,8 @@ const supClaroSobreNegro = mezclar(claro.superficie, NEGRO, 0.92);
 const supClaroSobreBlanco = mezclar(claro.superficie, BLANCO, 0.92);
 
 const filas = [];
-const agregar = (nombre, fg, bg, umbral) => filas.push({ nombre, fg, bg, umbral });
+const agregar = (nombre, fg, bg, umbral, informativo = false) =>
+  filas.push({ nombre, fg, bg, umbral, informativo });
 
 agregar('O texto/superficie', oscuro.texto, oscuro.superficie, 4.5);
 agregar('O texto2/superficie', oscuro.texto2, oscuro.superficie, 4.5);
@@ -95,14 +99,28 @@ agregar('R texto2/superficie', rep.texto2, rep.superficie, 4.5);
 agregar('R borde/superficie', rep.borde, rep.superficie, 3);
 agregar('R icono/overlay 88%/blanco', rep.texto, repOverlayBlanco, 3);
 agregar('R borde/overlay 88%/blanco', rep.borde, repOverlayBlanco, 3);
+// Volumen: el popover usa --rep-bg y el borde del reproductor. El thumb blanco
+// va separado de la pista por un anillo de 2 px del color del popover; por eso
+// se miden los pares reales (thumb/anillo y anillo/pista) y el contacto directo
+// thumb/relleno queda como INFO, no como umbral bloqueante.
+agregar('R vol borde popover/negro', rep.borde, NEGRO, 3);
+agregar('R vol borde popover/fondo', rep.borde, repFondo, 3);
+agregar('R vol foco/popover', oscuro.foco, repFondo, 3);
+agregar('R vol thumb/anillo', rep.texto, repFondo, 3);
+agregar('R vol anillo/pista llena', repFondo, oscuro.acento, 3);
+agregar('R vol anillo/pista vacía', repFondo, rep.borde, 3);
+agregar('R vol thumb/pista vacía', rep.texto, rep.borde, 3);
+agregar('R vol thumb/pista llena (directo)', rep.texto, oscuro.acento, 3, true);
 
 let fallos = 0;
-for (const { nombre, fg, bg, umbral } of filas) {
+for (const { nombre, fg, bg, umbral, informativo } of filas) {
   const c = contraste(fg, bg);
   const ok = c >= umbral;
-  if (!ok) fallos++;
-  console.log(`${nombre.padEnd(42)} ${c.toFixed(2).padStart(5)}  ${ok ? 'OK' : 'FALLA'}`);
+  if (!ok && !informativo) fallos++;
+  const estado = informativo ? 'INFO' : ok ? 'OK' : 'FALLA';
+  console.log(`${nombre.padEnd(42)} ${c.toFixed(2).padStart(5)}  ${estado}`);
 }
+console.log('\nINFO = par informativo: el thumb no toca la pista; hay un anillo de 2 px del color del popover entre ambos.');
 
 // Foco: doble anillo. Verifica que sobre CADA fondo extremo, en CADA tema,
 // al menos uno de los dos anillos supere 3:1.

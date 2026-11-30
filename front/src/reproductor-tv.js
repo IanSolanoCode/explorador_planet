@@ -3,7 +3,6 @@
 // referencias al DOM. Detiene la radio mediante el registro compartido.
 
 import { escribirEstado, leerEstado } from './estado.js';
-import { guardarVolumen } from './utils.js';
 import { detenerRegistrado, registrarDetenedor } from './registro.js';
 import { ajustarVolumenAudio } from './reproductor-radio.js';
 import {
@@ -11,8 +10,8 @@ import {
   crearBotonMinimizar,
   aplicarMinimizado,
   alternarMinimizado,
-  crearIconoAltavoz,
 } from './reproductor-ui.js';
+import { crearControlVolumen } from './control-volumen.js';
 import { iconoPausa, iconoPlay, iconoDetener, iconoPantallaCompleta } from './iconos.js';
 
 // TV: estado independiente del reproductor de radio.
@@ -51,11 +50,15 @@ function actualizarBotonPausaTv() {
 
 function actualizarBotonSilencioTv() {
   if (!reproductorTvEls) return;
-  const mudo = !!(videoActual && videoActual.muted);
-  reproductorTvEls.btnMute.textContent = '';
-  reproductorTvEls.btnMute.appendChild(crearIconoAltavoz(mudo));
-  reproductorTvEls.btnMute.setAttribute('aria-label', mudo ? 'Activar sonido' : 'Silenciar');
-  reproductorTvEls.btnMute.setAttribute('aria-pressed', mudo ? 'true' : 'false');
+  reproductorTvEls.controlVolumen.actualizarEstado({
+    mudo: !!(videoActual && videoActual.muted),
+    volumen: videoActual ? videoActual.volume : leerEstado('volumenRecordado'),
+  });
+}
+
+// Cierra la barra de volumen y limpia sus temporizadores.
+function cerrarVolumenTv() {
+  if (reproductorTvEls) reproductorTvEls.controlVolumen.cerrar();
 }
 
 // Marca en la lista el canal que está sonando (por URL del stream).
@@ -79,14 +82,7 @@ function alternarPausaTv() {
   actualizarBotonPausaTv();
 }
 
-function alternarSilencioTv() {
-  if (!videoActual) return;
-  videoActual.muted = !videoActual.muted;
-  actualizarBotonSilencioTv();
-}
-
 // --- Pantalla completa: orientación, auto-ocultado y salida ---
-
 // Cubre tanto la API estándar como la prefijada de Safari antiguo.
 function pantallaCompletaActiva(contenedor) {
   return (
@@ -151,6 +147,12 @@ function ocultarControlesPantallaCompleta() {
   if (!pantallaCompletaActiva(contenedor)) return;
   if (!videoActual || videoActual.paused) return;
   if (focoTecladoDentro(contenedor)) return;
+  // La barra de volumen abierta cuenta como uso activo: se reprograma el
+  // ocultado en vez de esconder los controles bajo el puntero.
+  if (contenedor.querySelector('.volumen-control[data-abierto="true"]')) {
+    programarOcultadoControles();
+    return;
+  }
   contenedor.classList.add('controles-ocultos');
 }
 
@@ -300,27 +302,23 @@ function crearReproductorTv() {
   btnPausa.appendChild(iconoPausa(20));
   btnPausa.addEventListener('click', alternarPausaTv);
 
-  const btnMute = document.createElement('button');
-  btnMute.type = 'button';
-  btnMute.className = 'btn-control reproductor-mute';
-  btnMute.setAttribute('aria-label', 'Silenciar');
-  btnMute.setAttribute('aria-pressed', 'false');
-  btnMute.appendChild(crearIconoAltavoz(false));
-  btnMute.addEventListener('click', alternarSilencioTv);
-
-  const volumen = document.createElement('input');
-  volumen.type = 'range';
-  volumen.className = 'volumen';
-  volumen.min = '0';
-  volumen.max = '1';
-  volumen.step = '0.01';
-  volumen.value = String(leerEstado('volumenRecordado'));
-  volumen.setAttribute('aria-label', 'Volumen');
-  volumen.addEventListener('input', () => {
-    escribirEstado('volumenRecordado', Number(volumen.value));
-    if (videoActual) videoActual.volume = leerEstado('volumenRecordado');
-    ajustarVolumenAudio(leerEstado('volumenRecordado'));
-    guardarVolumen(leerEstado('volumenRecordado'));
+  // Volumen compartido con la radio (mismo valor y mismo icono de 3 estados).
+  const controlVolumen = crearControlVolumen({
+    id: 'volumen-tv',
+    alCambiarVolumen: (valor) => {
+      if (videoActual) videoActual.volume = valor;
+      ajustarVolumenAudio(valor);
+    },
+    alCambiarMudo: (mudo) => {
+      if (videoActual) videoActual.muted = mudo;
+    },
+    // Al abrir la barra en pantalla completa, los controles no deben
+    // auto-ocultarse mientras se usa.
+    alAbrir: () => {
+      if (reproductorTvEls && pantallaCompletaActiva(reproductorTvEls.contenedor)) {
+        mostrarControlesPantallaCompleta();
+      }
+    },
   });
 
   const btnPantalla = document.createElement('button');
@@ -348,8 +346,7 @@ function crearReproductorTv() {
   info.appendChild(nombre);
   info.appendChild(estado);
   controles.appendChild(btnPausa);
-  controles.appendChild(btnMute);
-  controles.appendChild(volumen);
+  controles.appendChild(controlVolumen.envoltorio);
   controles.appendChild(btnPantalla);
   controles.appendChild(btnDetener);
   controles.appendChild(btnMinimizar);
@@ -370,7 +367,7 @@ function crearReproductorTv() {
     if (!contenedor.classList.contains('minimizado')) return;
     if (evento.target.closest('button')) return;
     escribirEstado('reproductorMinimizado', false);
-    aplicarMinimizado(contenedor, btnMinimizar);
+    aplicarMinimizado(contenedor, btnMinimizar, cerrarVolumenTv);
   });
 
   // Toque en el vídeo: muestra u oculta info/controles/X en pantalla completa.
@@ -409,8 +406,7 @@ function crearReproductorTv() {
     nombre,
     estado,
     btnPausa,
-    btnMute,
-    volumen,
+    controlVolumen,
     btnPantalla,
     btnDetener,
     btnMinimizar,
@@ -419,12 +415,14 @@ function crearReproductorTv() {
   // La radio se detiene mediante este registro, sin importar su módulo.
   registrarDetenedor('tv', detenerTv);
 
-  aplicarMinimizado(contenedor, btnMinimizar);
+  aplicarMinimizado(contenedor, btnMinimizar, cerrarVolumenTv);
 }
 
 // Libera hls.js y el <video> actual sin tocar la visibilidad del reproductor.
 function limpiarReproductorTv() {
   limpiarTemporizadorControles();
+  // Cambiar de canal o cerrar no debe dejar la barra de volumen abierta.
+  cerrarVolumenTv();
 
   if (hlsActual) {
     // destroy() detiene descargas y elimina los listeners internos.
@@ -466,7 +464,7 @@ function detenerTv() {
     reproductorTvEls.contenedor.classList.remove('controles-ocultos');
     setEstadoTv('inactivo');
     // Limpia la clase minimizado (la X ya reseteó la preferencia).
-    aplicarMinimizado(reproductorTvEls.contenedor, reproductorTvEls.btnMinimizar);
+    aplicarMinimizado(reproductorTvEls.contenedor, reproductorTvEls.btnMinimizar, cerrarVolumenTv);
   }
 }
 

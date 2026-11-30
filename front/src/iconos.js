@@ -69,11 +69,19 @@ export function iconoMinimizar(size = 20) {
   return trazos(crearSvg(size), [{ d: 'M6 9l6 6 6-6', stroke: 'currentColor', sw: 2 }]);
 }
 
-export function iconoAltavoz(mudo, size = 20) {
+// Altavoz con tres estados: 'mudo' (aspa), 'bajo' (una onda) y 'alto' (dos).
+// El cambio de forma, además del aria, permite distinguirlos sin depender solo
+// del color (útil en daltonismo y en alto contraste).
+export function iconoAltavoz(nivel = 'alto', size = 20) {
   const cuerpo = { d: 'M3 9v6h4l5 5V4L7 9H3z', fill: 'currentColor' };
-  const ondas = mudo
-    ? { d: 'M16 9l5 6M21 9l-5 6', stroke: 'currentColor', sw: 2 }
-    : { d: 'M15 8.5a4.5 4.5 0 0 1 0 7M17.8 6a8 8 0 0 1 0 12', stroke: 'currentColor', sw: 2 };
+  let ondas;
+  if (nivel === 'mudo') {
+    ondas = { d: 'M16 9l5 6M21 9l-5 6', stroke: 'currentColor', sw: 2 };
+  } else if (nivel === 'bajo') {
+    ondas = { d: 'M15 8.5a4.5 4.5 0 0 1 0 7', stroke: 'currentColor', sw: 2 };
+  } else {
+    ondas = { d: 'M15 8.5a4.5 4.5 0 0 1 0 7M17.8 6a8 8 0 0 1 0 12', stroke: 'currentColor', sw: 2 };
+  }
   return trazos(crearSvg(size), [cuerpo, ondas]);
 }
 

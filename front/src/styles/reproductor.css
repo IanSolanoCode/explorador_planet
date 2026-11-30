@@ -124,11 +124,177 @@
   gap: var(--esp-2);
 }
 
-.reproductor-controles .volumen {
-  flex: 1 1 96px;
-  min-width: 96px;
-  height: 44px; /* zona táctil completa */
+/* --- Volumen: botón + barra vertical emergente ---
+   El popover ocupa una capa por encima del dock y no participa del flujo: el
+   botón conserva sus 44 px. Solo se muestra con data-abierto="true" (lo pone
+   JS); el CSS no abre con :hover ni :focus-within para que Escape pueda
+   cerrarlo aunque el foco siga dentro. */
+.volumen-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.volumen-popover {
+  position: absolute;
+  bottom: calc(100% + var(--esp-2));
+  left: 50%;
+  z-index: var(--z-menu);
+  /* 8 px para que el anillo de foco (2 px + offset 2) no se recorte. */
+  padding: var(--esp-2);
+  background: var(--rep-bg); /* 100 % opaco: contraste estable sobre vídeo/globo */
+  border: 1px solid var(--rep-borde);
+  border-radius: var(--radio-m);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(4px);
+  transition: opacity 140ms ease, transform 140ms ease, visibility 0s 140ms;
+}
+
+/* Puente invisible de 8 px: el puntero pasa del botón a la barra sin salir
+   del control. El retraso de 200 ms (JS) cubre el resto. */
+.volumen-popover::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--esp-2);
+}
+
+.volumen-control[data-abierto='true'] .volumen-popover {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+  transition-delay: 0s;
+}
+
+/* Slider nativo vertical: mínimo abajo y máximo arriba (direction: rtl). */
+.volumen {
+  display: block;
+  width: 44px;
+  height: 120px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  -webkit-appearance: none;
+  appearance: none;
   accent-color: var(--acento);
+  cursor: pointer;
+  /* El arrastre vertical no debe desplazar la página. */
+  touch-action: none;
+}
+
+/* Pista de 6 px centrada; el relleno crece desde abajo con el porcentaje que
+   escribe JS en --volumen-pct. El fondo se pinta con background-size para que
+   el thumb quede centrado en los 44 px del área útil. */
+.volumen::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(
+      to top,
+      var(--acento) var(--volumen-pct, 70%),
+      var(--rep-borde) var(--volumen-pct, 70%)
+    )
+    center / 6px 100% no-repeat;
+}
+
+.volumen::-moz-range-track {
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(
+      to top,
+      var(--acento) var(--volumen-pct, 70%),
+      var(--rep-borde) var(--volumen-pct, 70%)
+    )
+    center / 6px 100% no-repeat;
+}
+
+/* Thumb de 24 px con anillo del color del popover: separa el blanco del
+   relleno acento (sin anillo, blanco/acento es 1.26:1). */
+.volumen::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--rep-texto);
+  box-shadow: 0 0 0 2px var(--rep-bg);
+}
+
+.volumen::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--rep-bg);
+  border-radius: 50%;
+  background: var(--rep-texto);
+}
+
+/* Táctil: solo el botón de silencio. */
+@media (hover: none) {
+  .volumen-popover {
+    display: none;
+  }
+}
+
+/* Navegador sin volumen ajustable (iOS) o sin range vertical: se oculta en
+   todos los dispositivos; el botón de silencio sigue. */
+html[data-volumen='no'] .volumen-popover {
+  display: none;
+}
+
+/* Alto contraste del sistema: colores del sistema en pista, relleno y thumb. */
+@media (forced-colors: active) {
+  .volumen-popover {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+
+  .volumen {
+    forced-color-adjust: none;
+  }
+
+  .volumen:focus-visible {
+    outline: 2px solid Highlight;
+    box-shadow: none;
+  }
+
+  .volumen::-webkit-slider-runnable-track {
+    border: 1px solid ButtonText;
+    background: linear-gradient(
+        to top,
+        Highlight var(--volumen-pct, 70%),
+        ButtonFace var(--volumen-pct, 70%)
+      )
+      center / 6px 100% no-repeat;
+  }
+
+  .volumen::-webkit-slider-thumb {
+    background: ButtonText;
+    box-shadow: 0 0 0 2px ButtonFace;
+  }
+
+  .volumen::-moz-range-track {
+    border: 1px solid ButtonText;
+    background: linear-gradient(
+        to top,
+        Highlight var(--volumen-pct, 70%),
+        ButtonFace var(--volumen-pct, 70%)
+      )
+      center / 6px 100% no-repeat;
+  }
+
+  .volumen::-moz-range-thumb {
+    background: ButtonText;
+    border-color: ButtonFace;
+  }
 }
 
 .btn-control {
@@ -181,8 +347,7 @@
    miniatura de 96px. Solo se ocultan los controles secundarios. */
 .reproductor.minimizado .reproductor-logo,
 .reproductor.minimizado .reproductor-estado,
-.reproductor.minimizado .reproductor-mute,
-.reproductor.minimizado .volumen,
+.reproductor.minimizado .volumen-control,
 .reproductor.minimizado .reproductor-detener,
 .reproductor.minimizado .reproductor-pantalla {
   display: none;

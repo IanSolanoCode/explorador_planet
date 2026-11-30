@@ -2,16 +2,16 @@
 // Mantiene su propio <audio> y sus referencias al DOM. Detiene la TV a través
 // del registro compartido para no importar el módulo de TV.
 
-import { escribirEstado, leerEstado } from './estado.js';
-import { crearLogoEmisora, guardarVolumen } from './utils.js';
+import { leerEstado } from './estado.js';
+import { crearLogoEmisora } from './utils.js';
 import { detenerRegistrado, registrarDetenedor } from './registro.js';
 import {
   crearBotonCerrar,
   crearBotonMinimizar,
   aplicarMinimizado,
   alternarMinimizado,
-  crearIconoAltavoz,
 } from './reproductor-ui.js';
+import { crearControlVolumen } from './control-volumen.js';
 import { iconoPausa, iconoPlay, iconoDetener } from './iconos.js';
 
 let audioActual = null;
@@ -50,26 +50,16 @@ function crearReproductor() {
   btnPausa.appendChild(iconoPausa(20));
   btnPausa.addEventListener('click', alternarPausa);
 
-  const btnMute = document.createElement('button');
-  btnMute.type = 'button';
-  btnMute.className = 'btn-control reproductor-mute';
-  btnMute.setAttribute('aria-label', 'Silenciar');
-  btnMute.setAttribute('aria-pressed', 'false');
-  btnMute.appendChild(crearIconoAltavoz(false));
-  btnMute.addEventListener('click', alternarSilencio);
-
-  const volumen = document.createElement('input');
-  volumen.type = 'range';
-  volumen.className = 'volumen';
-  volumen.min = '0';
-  volumen.max = '1';
-  volumen.step = '0.01';
-  volumen.value = String(leerEstado('volumenRecordado'));
-  volumen.setAttribute('aria-label', 'Volumen');
-  volumen.addEventListener('input', () => {
-    escribirEstado('volumenRecordado', Number(volumen.value));
-    if (audioActual) audioActual.volume = leerEstado('volumenRecordado');
-    guardarVolumen(leerEstado('volumenRecordado'));
+  // Volumen compartido (radio/TV). El control se encarga de persistir el
+  // valor, sincronizar los sliders y el icono de 3 estados.
+  const controlVolumen = crearControlVolumen({
+    id: 'volumen-radio',
+    alCambiarVolumen: (valor) => {
+      if (audioActual) audioActual.volume = valor;
+    },
+    alCambiarMudo: (mudo) => {
+      if (audioActual) audioActual.muted = mudo;
+    },
   });
 
   const btnDetener = document.createElement('button');
@@ -86,8 +76,7 @@ function crearReproductor() {
   info.appendChild(nombre);
   info.appendChild(estado);
   controles.appendChild(btnPausa);
-  controles.appendChild(btnMute);
-  controles.appendChild(volumen);
+  controles.appendChild(controlVolumen.envoltorio);
   controles.appendChild(btnDetener);
   controles.appendChild(btnMinimizar);
   contenedor.appendChild(logo);
@@ -96,11 +85,11 @@ function crearReproductor() {
   contenedor.appendChild(btnCerrar);
   document.body.appendChild(contenedor);
 
-  reproductorEls = { contenedor, logo, nombre, estado, btnPausa, btnMute, volumen, btnDetener, btnMinimizar, btnCerrar };
+  reproductorEls = { contenedor, logo, nombre, estado, btnPausa, controlVolumen, btnDetener, btnMinimizar, btnCerrar };
   // La TV se detiene mediante este registro, sin importar su módulo.
   registrarDetenedor('radio', detenerAudio);
 
-  aplicarMinimizado(contenedor, btnMinimizar);
+  aplicarMinimizado(contenedor, btnMinimizar, cerrarVolumen);
 }
 
 function setEstadoReproductor(estado) {
@@ -138,11 +127,16 @@ function actualizarBotonPausa() {
 
 function actualizarBotonSilencio() {
   if (!reproductorEls) return;
-  const mudo = !!(audioActual && audioActual.muted);
-  reproductorEls.btnMute.textContent = '';
-  reproductorEls.btnMute.appendChild(crearIconoAltavoz(mudo));
-  reproductorEls.btnMute.setAttribute('aria-label', mudo ? 'Activar sonido' : 'Silenciar');
-  reproductorEls.btnMute.setAttribute('aria-pressed', mudo ? 'true' : 'false');
+  reproductorEls.controlVolumen.actualizarEstado({
+    mudo: !!(audioActual && audioActual.muted),
+    volumen: audioActual ? audioActual.volume : leerEstado('volumenRecordado'),
+  });
+}
+
+// Cierra la barra de volumen y limpia sus temporizadores. Se usa al minimizar
+// y al detener el reproductor.
+function cerrarVolumen() {
+  if (reproductorEls) reproductorEls.controlVolumen.cerrar();
 }
 
 // Marca en la lista la emisora que está sonando (por URL del stream).
@@ -175,12 +169,6 @@ function alternarPausa() {
   actualizarBotonPausa();
 }
 
-function alternarSilencio() {
-  if (!audioActual) return;
-  audioActual.muted = !audioActual.muted;
-  actualizarBotonSilencio();
-}
-
 /**
  * Reproduce una emisora en el <audio> del mini reproductor.
  * @param {string} streamUrl - URL del stream de audio
@@ -206,7 +194,7 @@ function reproducirEmisora(streamUrl, nombre, logo) {
   reproductorEls.contenedor.hidden = false;
   reproductorEls.nombre.textContent = nombre;
   // Hereda la preferencia minimizada compartida (no se resetea al cambiar).
-  aplicarMinimizado(reproductorEls.contenedor, reproductorEls.btnMinimizar);
+  aplicarMinimizado(reproductorEls.contenedor, reproductorEls.btnMinimizar, cerrarVolumen);
   actualizarLogoReproductor(logo);
   setEstadoReproductor('conectando');
   marcarEmisoraActiva();
@@ -269,15 +257,19 @@ function urlRadioSonando() {
   return emisoraActual ? emisoraActual.url : '';
 }
 
-/**
- * Detiene la reproducción, libera el stream y oculta el mini reproductor.
- */
-// El control de volumen de TV comparte el mismo volumen con la radio.
+// El control de volumen de TV comparte el mismo valor con la radio.
 function ajustarVolumenAudio(valor) {
   if (audioActual) audioActual.volume = valor;
 }
 
+/**
+ * Detiene la reproducción, libera el stream y oculta el mini reproductor.
+ */
 function detenerAudio() {
+  // Cierra la barra antes de ocultar el reproductor: no debe quedar abierta ni
+  // con temporizadores vivos sobre un dock oculto.
+  cerrarVolumen();
+
   if (audioActual) {
     const audio = audioActual;
     audioActual = null;
@@ -294,7 +286,7 @@ function detenerAudio() {
     reproductorEls.contenedor.hidden = true;
     setEstadoReproductor('inactivo');
     // Limpia la clase minimizado (la X ya reseteó la preferencia).
-    aplicarMinimizado(reproductorEls.contenedor, reproductorEls.btnMinimizar);
+    aplicarMinimizado(reproductorEls.contenedor, reproductorEls.btnMinimizar, cerrarVolumen);
   }
 }
 

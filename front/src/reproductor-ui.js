@@ -3,7 +3,7 @@
 
 import { escribirEstado, leerEstado } from './estado.js';
 import { detenerRegistrado } from './registro.js';
-import { iconoAltavoz, iconoCerrar, iconoMinimizar } from './iconos.js';
+import { iconoCerrar, iconoMinimizar } from './iconos.js';
 
 // Botón X que cierra el reproductor. Se coloca como overlay en una esquina.
 export function crearBotonCerrar(alCerrar) {
@@ -37,19 +37,16 @@ export function crearBotonMinimizar(alAlternar) {
   return boton;
 }
 
-// Icono de altavoz con currentColor (sigue el reproductor oscuro). Con `mudo`
-// dibuja la barra de silencio. Delegado en iconos.js (createElementNS).
-export function crearIconoAltavoz(mudo) {
-  return iconoAltavoz(mudo, 20);
-}
-
 // Refleja el estado minimizado compartido en la clase y en el aria.
-export function aplicarMinimizado(contenedor, btnMinimizar) {
+// `alMinimizar` permite cerrar el popover de volumen y limpiar sus
+// temporizadores cuando la fila se pliega.
+export function aplicarMinimizado(contenedor, btnMinimizar, alMinimizar) {
   const minimizado = !!leerEstado('reproductorMinimizado');
   contenedor.classList.toggle('minimizado', minimizado);
   btnMinimizar.setAttribute('aria-expanded', minimizado ? 'false' : 'true');
   btnMinimizar.setAttribute('aria-label', minimizado ? 'Expandir reproductor' : 'Minimizar reproductor');
   btnMinimizar.title = minimizado ? 'Expandir reproductor' : 'Minimizar reproductor';
+  if (minimizado && typeof alMinimizar === 'function') alMinimizar();
 }
 
 export function alternarMinimizado(contenedor, btnMinimizar) {
