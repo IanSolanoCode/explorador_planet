@@ -8,7 +8,7 @@ import { crearLogoEmisora } from './utils.js';
 import { mostrarAviso, peticionApi } from './api.js';
 import { reproducirEmisora } from './reproductor-radio.js';
 import { reproducirCanal } from './reproductor-tv.js';
-import { mostrarHoja } from './hoja.js';
+import { mostrarHoja, ocultarHoja } from './hoja.js';
 import { iconoCorazon } from './iconos.js';
 
 let controladorFavoritos = null;
@@ -38,6 +38,10 @@ function marcarVistaFavoritos(activa) {
 function setupFavoritos() {
   const boton = document.getElementById('btn-favoritos');
   if (boton) boton.addEventListener('click', mostrarFavoritos);
+  // Cerrar la hoja con su X también sale de la vista de favoritos; si no, el
+  // corazón seguiría marcado y el siguiente clic no volvería a abrir la lista.
+  const cerrarHoja = document.querySelector('#sidebar .hoja-cerrar');
+  if (cerrarHoja) cerrarHoja.addEventListener('click', () => marcarVistaFavoritos(false));
   marcarVistaFavoritos(false);
 }
 
@@ -345,6 +349,14 @@ function renderFavoritosPanel(estado = {}) {
 }
 
 function mostrarFavoritos() {
+  // El corazón funciona como interruptor: si la vista ya está abierta, un
+  // segundo clic la cierra en vez de no hacer nada.
+  if (leerEstado('vistaFavoritos')) {
+    marcarVistaFavoritos(false);
+    ocultarHoja();
+    return;
+  }
+
   marcarVistaFavoritos(true);
 
   if (!leerEstado('usuarioActual')) {
