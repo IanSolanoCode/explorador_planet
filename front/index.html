@@ -32,6 +32,9 @@
           <span id="cuenta-nombre" class="cuenta-nombre">Entrar</span>
         </button>
         <div id="menu-cuenta" class="cuenta-menu" role="menu" hidden>
+          <!-- Nombre visible en el menú cuando el botón es solo icono (<480px).
+               Es informativo, no un menuitem: la acción sigue en el botón. -->
+          <p id="menu-cuenta-nombre" class="cuenta-menu-nombre" role="presentation" hidden></p>
           <button id="btn-bloqueos" class="cuenta-item" type="button" role="menuitem" hidden>Bloqueos</button>
           <button id="btn-salir" class="cuenta-item" type="button" role="menuitem">Salir</button>
         </div>

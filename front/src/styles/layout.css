@@ -32,12 +32,17 @@ body {
   right: 0;
   z-index: var(--z-ui);
   pointer-events: none;
-  /* Una sola línea también en móvil: los controles a la izquierda y las
-     pestañas Radio/TV a la derecha, sin una segunda fila que parezca
-     descolgada sobre el globo. */
+  /* Controles a la izquierda y pestañas Radio/TV a la derecha. En móvil cabe
+     una sola fila; solo si el interruptor crece se permite una segunda fila
+     flotante para no tapar la cuenta. */
   display: flex;
   flex-direction: row;
   align-items: center;
+  /* Si el interruptor Radio/TV no cabe junto a los tres botones (texto del
+     sistema, métricas de fuente, zoom), baja a una segunda fila flotante en
+     vez de comprimir los botones y tapar la cuenta. El globo no se mueve:
+     la barra es `fixed`. */
+  flex-wrap: wrap;
   gap: var(--esp-2);
   padding: calc(env(safe-area-inset-top, 0px) + var(--esp-2)) var(--esp-3) var(--esp-2);
 }
@@ -57,11 +62,19 @@ body {
   flex: 1 1 auto;
 }
 
+/* Tema, favoritos y cuenta conservan sus 44 px: si la fila se aprieta, el que
+   se mueve es el interruptor Radio/TV (segunda fila), no los botones. */
+#controles-izquierda > * {
+  flex: 0 0 auto;
+}
+
 nav.segmentado {
   display: flex;
   align-items: center;
   align-self: center;
   flex: 0 0 auto;
+  /* Si la barra envuelve, el interruptor queda alineado a la derecha en su fila. */
+  margin-left: auto;
   gap: 0;
   background: var(--superficie);
   border: 1px solid var(--borde);
@@ -70,11 +83,12 @@ nav.segmentado {
 }
 
 /* En teléfonos estrechos el nombre completo de la cuenta no cabe junto a las
-   pestañas: se conserva el avatar y el nombre sigue en el aria-label. */
+   pestañas: se conserva el avatar y el nombre pasa al menú. */
 @media (max-width: 479px) {
   .cuenta-nombre { display: none; }
   .btn-cuenta {
     width: 44px;
+    min-width: 44px;
     padding: 0;
     justify-content: center;
   }

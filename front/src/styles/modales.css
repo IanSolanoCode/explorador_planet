@@ -246,6 +246,46 @@
   flex-direction: column;
 }
 
+/* Nombre del usuario dentro del menú. Solo se pinta cuando el botón es icono
+   (<480 px); desde 480 el nombre ya está en el botón y no se duplica. Se usa
+   el mismo corte que `.cuenta-nombre` para no duplicarlo en el borde 479/480. */
+.cuenta-menu-nombre {
+  display: none;
+  padding: var(--esp-2) var(--esp-3);
+  margin-bottom: var(--esp-1);
+  border-bottom: 1px solid var(--borde);
+  color: var(--texto-2);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-600);
+  /* Un nombre largo envuelve dentro del menú en vez de ensancharlo. */
+  overflow-wrap: anywhere;
+}
+
+/* Móvil: el menú se ancla a la barra (no al botón) y ocupa el ancho útil,
+   respetando safe-area. Con scroll interno si el nombre o el alto no caben.
+   `position: static` va aquí (no en layout.css) porque `.cuenta` se declara
+   `relative` en este archivo y el orden de importación haría perder la regla. */
+@media (max-width: 479px) {
+  .cuenta {
+    position: static;
+  }
+
+  .cuenta-menu-nombre {
+    display: block;
+  }
+
+  .cuenta-menu {
+    left: max(var(--esp-3), env(safe-area-inset-left, 0px));
+    right: max(var(--esp-3), env(safe-area-inset-right, 0px));
+    min-width: 0;
+    max-width: none;
+    /* 130px cubre la barra en dos filas (la peor caja) más un margen. */
+    max-height: calc(100dvh - 130px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 .cuenta-item {
   display: flex;
   align-items: center;

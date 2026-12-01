@@ -1,5 +1,6 @@
-// Botón y menú de cuenta (icono + nombre). El menú incluye "Bloqueos" (solo
-// para administradores) y "Salir".
+// Botón y menú de cuenta (icono + nombre). En móvil el botón es solo icono y
+// el nombre se muestra dentro del menú. El menú incluye "Bloqueos" (solo para
+// administradores) y "Salir".
 
 import { leerEstado } from './estado.js';
 import { alCambiarSesion } from './registro.js';
@@ -9,6 +10,16 @@ import { cerrarSesionRemota } from './auth.js';
 function esAdmin() {
   const usuario = leerEstado('usuarioActual');
   return !!(usuario && usuario.role === 'admin');
+}
+
+// Por debajo de 480 px el botón es solo icono: el nombre visible pasa al menú
+// y el aria-label no puede depender del texto oculto.
+function soloIcono() {
+  return window.matchMedia('(max-width: 479px)').matches;
+}
+
+function nombreDeUsuario(usuario) {
+  return (usuario && typeof usuario.name === 'string' ? usuario.name : '').trim();
 }
 
 function cerrarMenu(boton, menu) {
@@ -21,18 +32,29 @@ function actualizarBotonCuenta() {
   const boton = document.getElementById('btn-cuenta');
   const nombre = document.getElementById('cuenta-nombre');
   const menu = document.getElementById('menu-cuenta');
+  const menuNombre = document.getElementById('menu-cuenta-nombre');
   const itemBloqueos = document.getElementById('btn-bloqueos');
   if (!boton) return;
 
   const usuario = leerEstado('usuarioActual');
+  const nombreUsuario = nombreDeUsuario(usuario);
 
   if (usuario) {
-    if (nombre) nombre.textContent = usuario.name || 'Mi cuenta';
-    // El nombre ya es texto visible: el nombre accesible no lo repite.
-    boton.setAttribute('aria-label', 'Cuenta');
+    const texto = nombreUsuario || 'Mi cuenta';
+    if (nombre) nombre.textContent = texto;
+    if (menuNombre) {
+      // El CSS lo oculta desde 480 px, donde el nombre ya va en el botón.
+      menuNombre.textContent = texto;
+      menuNombre.hidden = false;
+    }
+    // Con texto visible el nombre accesible lo contiene (WCAG 2.5.3); con solo
+    // icono, "Cuenta de X" es la única forma de oírlo.
+    boton.setAttribute('aria-label', nombreUsuario ? `Cuenta de ${nombreUsuario}` : 'Cuenta');
   } else {
     if (nombre) nombre.textContent = 'Entrar';
-    boton.setAttribute('aria-label', 'Entrar');
+    if (menuNombre) menuNombre.hidden = true;
+    // Icono aislado: se anuncia como "Cuenta". Con texto visible: "Entrar".
+    boton.setAttribute('aria-label', soloIcono() ? 'Cuenta' : 'Entrar');
   }
 
   // "Bloqueos" solo para administradores.
@@ -91,6 +113,12 @@ function setupCuenta() {
 
   // auth.js avisa de los cambios de sesión; el botón se actualiza aquí.
   alCambiarSesion(actualizarBotonCuenta);
+
+  // Al cruzar el corte 479/480 cambia la etiqueta accesible ("Cuenta" ↔ "Entrar")
+  // y el CSS muestra u oculta el nombre del menú.
+  const mqSoloIcono = window.matchMedia('(max-width: 479px)');
+  mqSoloIcono.addEventListener('change', actualizarBotonCuenta);
+
   actualizarBotonCuenta();
 }
 
