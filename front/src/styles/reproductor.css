@@ -174,9 +174,14 @@
 
 /* Slider nativo vertical: mínimo abajo y máximo arriba (direction: rtl). */
 .volumen {
+  /* Medidas compartidas con el thumb: en vertical el eje de bloque es
+     horizontal, y el thumb necesita centrarse sobre la pista de 44 px. */
+  --volumen-ancho: 44px;
+  --volumen-alto: 120px;
+  --volumen-thumb: 24px;
   display: block;
-  width: 44px;
-  height: 120px;
+  width: var(--volumen-ancho);
+  height: var(--volumen-alto);
   margin: 0;
   padding: 0;
   background: transparent;
@@ -218,11 +223,14 @@
 }
 
 /* Thumb de 24 px con anillo del color del popover: separa el blanco del
-   relleno acento (sin anillo, blanco/acento es 1.26:1). */
+   relleno acento (sin anillo, blanco/acento es 1.26:1). En WebKit el thumb
+   parte del borde de bloque de la pista (izquierda en vertical-lr); sin el
+   margen queda pegado a la izquierda en vez de centrado en la línea. */
 .volumen::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 24px;
-  height: 24px;
+  width: var(--volumen-thumb);
+  height: var(--volumen-thumb);
+  margin-block-start: calc((var(--volumen-ancho) - var(--volumen-thumb)) / 2);
   border: 0;
   border-radius: 50%;
   background: var(--rep-texto);
