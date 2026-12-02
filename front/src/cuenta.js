@@ -7,6 +7,12 @@ import { alCambiarSesion } from './registro.js';
 import { abrirModalAuth } from './modal-auth.js';
 import { cerrarSesionRemota } from './auth.js';
 
+// Mismo corte exacto que el CSS (`@media (width < 480px)`). Una sola constante
+// evita que la condición del CSS y la de `matchMedia` se desfasen si cambia.
+// Sintaxis de rangos de Media Queries Nivel 4: Chrome/Edge 104+, Firefox 63+,
+// Safari/iOS 16.4+ (caniuse ~96% global); el proyecto ya exige :has() y color-mix().
+const CONSULTA_SOLO_ICONO = '(width < 480px)';
+
 function esAdmin() {
   const usuario = leerEstado('usuarioActual');
   return !!(usuario && usuario.role === 'admin');
@@ -15,7 +21,7 @@ function esAdmin() {
 // Por debajo de 480 px el botón es solo icono: el nombre visible pasa al menú
 // y el aria-label no puede depender del texto oculto.
 function soloIcono() {
-  return window.matchMedia('(max-width: 479px)').matches;
+  return window.matchMedia(CONSULTA_SOLO_ICONO).matches;
 }
 
 function nombreDeUsuario(usuario) {
@@ -114,9 +120,10 @@ function setupCuenta() {
   // auth.js avisa de los cambios de sesión; el botón se actualiza aquí.
   alCambiarSesion(actualizarBotonCuenta);
 
-  // Al cruzar el corte 479/480 cambia la etiqueta accesible ("Cuenta" ↔ "Entrar")
-  // y el CSS muestra u oculta el nombre del menú.
-  const mqSoloIcono = window.matchMedia('(max-width: 479px)');
+  // Al cruzar el corte 480 cambia la etiqueta accesible ("Cuenta" ↔ "Entrar")
+  // y el CSS muestra u oculta el nombre del menú. Se usa la misma constante que
+  // `soloIcono()` para que CSS y JS no puedan desfasarse.
+  const mqSoloIcono = window.matchMedia(CONSULTA_SOLO_ICONO);
   mqSoloIcono.addEventListener('change', actualizarBotonCuenta);
 
   actualizarBotonCuenta();
