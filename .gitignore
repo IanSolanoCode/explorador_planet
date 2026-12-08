@@ -44,3 +44,5 @@ front/coverage/
 *.tmp
 
 front/dist/
+
+docs/diseno/stitch-html/
