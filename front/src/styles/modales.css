@@ -24,7 +24,8 @@
   max-height: calc(100dvh - 2 * var(--esp-4));
   overflow-y: auto;
   background: var(--superficie);
-  border: 1px solid var(--borde);
+  /* Contorno del diálogo: decorativo; la separación la da la sombra. */
+  border: 1px solid var(--borde-decorativo);
   border-radius: var(--radio-l);
   padding: var(--esp-5);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
@@ -79,7 +80,7 @@
   padding: var(--esp-1);
   margin: var(--esp-4) 0;
   background: var(--fondo);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-control);
   border-radius: var(--radio-pildora);
 }
 
@@ -118,7 +119,7 @@
   min-height: 44px;
   padding: 0 var(--esp-3);
   background: var(--fondo);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-control);
   border-radius: var(--radio-s);
   color: var(--texto);
   font: inherit;
@@ -176,7 +177,7 @@
   min-height: 88px;
   padding: var(--esp-3);
   background: var(--fondo);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-control);
   border-radius: var(--radio-s);
   color: var(--texto);
   font: inherit;
@@ -199,8 +200,9 @@
 .bloqueo-cancelar {
   min-height: 44px;
   padding: 0 var(--esp-4);
-  background: var(--fondo);
-  border: 1px solid var(--borde);
+  /* Botón secundario (§4): superficie-alta + borde-control. */
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-control);
   border-radius: var(--radio-pildora);
   color: var(--texto);
   font-weight: var(--fw-600);
@@ -239,7 +241,7 @@
   min-width: 160px;
   padding: var(--esp-1);
   background: var(--superficie);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-decorativo);
   border-radius: var(--radio-m);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   display: flex;
@@ -253,7 +255,7 @@
   display: none;
   padding: var(--esp-2) var(--esp-3);
   margin-bottom: var(--esp-1);
-  border-bottom: 1px solid var(--borde);
+  border-bottom: 1px solid var(--borde-decorativo);
   color: var(--texto-2);
   font-size: var(--fs-14);
   font-weight: var(--fw-600);
@@ -317,7 +319,7 @@
   max-width: min(90vw, 400px);
   padding: var(--esp-3) var(--esp-4);
   background: var(--superficie);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-decorativo);
   border-radius: var(--radio-m);
   color: var(--texto);
   font-size: var(--fs-14);

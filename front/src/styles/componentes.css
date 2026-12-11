@@ -63,7 +63,8 @@
   align-items: center;
   padding: var(--esp-2);
   background: var(--superficie);
-  border: 1px solid var(--borde);
+  /* Contorno de tarjeta: decorativo (§4), nunca un control. */
+  border: 1px solid var(--borde-decorativo);
   border-radius: var(--radio-m);
   min-width: 0;
 }
@@ -108,7 +109,7 @@
   align-items: center;
   justify-content: center;
   background: var(--fondo);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-decorativo);
   color: var(--acento-icono);
   overflow: hidden;
 }
@@ -146,9 +147,10 @@
   font-size: var(--fs-12);
   font-weight: var(--fw-600);
   line-height: 1.2;
-  color: var(--texto-2);
-  background: var(--fondo);
-  border: 1px solid var(--borde);
+  /* Chip: superficie-alta + texto de chip (§4); el borde no es un control. */
+  color: var(--chip-texto);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-decorativo);
   border-radius: var(--radio-pildora);
   padding: 2px var(--esp-2);
   max-width: 100%;
@@ -200,8 +202,8 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  background: var(--fondo);
-  border: 1px solid var(--borde);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-control);
   border-radius: var(--radio-s);
   color: var(--acento-icono);
 }
@@ -281,8 +283,8 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 var(--esp-3);
-  background: var(--fondo);
-  border: 1px solid var(--borde);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-control);
   border-radius: var(--radio-pildora);
   color: var(--texto);
   font-size: var(--fs-14);
@@ -308,6 +310,6 @@
   height: 64px;
   border-radius: var(--radio-m);
   background: var(--fondo);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-decorativo);
   opacity: 0.6;
 }

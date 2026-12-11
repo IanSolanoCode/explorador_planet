@@ -85,8 +85,9 @@ nav.segmentado {
   /* Si la barra envuelve, el interruptor queda alineado a la derecha en su fila. */
   margin-left: auto;
   gap: 0;
-  background: var(--superficie);
-  border: 1px solid var(--borde);
+  /* Píldora Radio/TV: botón secundario de §4 (superficie-alta + borde-control). */
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-control);
   border-radius: var(--radio-pildora);
   /* 1px vertical: con pestañas de 44px el interruptor conserva ~48px de alto,
      la misma medida exterior que tenía con pestañas de 40px y 3px de padding. */
@@ -132,7 +133,8 @@ nav.segmentado {
   color: var(--acento-texto);
 }
 
-/* Botón de icono: superficie propia casi opaca para no depender del globo. */
+/* Botón de icono: control flotante sobre el globo. §4 le asigna
+   superficie-baja al 92 % y borde-control; el dorado nunca va directo aquí. */
 .btn-icono {
   display: inline-flex;
   align-items: center;
@@ -140,9 +142,9 @@ nav.segmentado {
   width: 44px;
   height: 44px;
   padding: 0;
-  background: var(--superficie);
-  background: color-mix(in srgb, var(--superficie) 92%, transparent);
-  border: 1px solid var(--borde);
+  background: var(--superficie-baja);
+  background: color-mix(in srgb, var(--superficie-baja) 92%, transparent);
+  border: 1px solid var(--borde-control);
   border-radius: var(--radio-s);
   color: var(--texto);
 }
@@ -165,9 +167,9 @@ html[data-theme="dark"] .icono-luna {
   gap: var(--esp-2);
   height: 44px;
   padding: 0 var(--esp-3);
-  background: var(--superficie);
-  background: color-mix(in srgb, var(--superficie) 92%, transparent);
-  border: 1px solid var(--borde);
+  background: var(--superficie-baja);
+  background: color-mix(in srgb, var(--superficie-baja) 92%, transparent);
+  border: 1px solid var(--borde-control);
   border-radius: var(--radio-s);
   color: var(--texto);
   font-size: var(--fs-14);
@@ -200,8 +202,8 @@ html[data-theme="dark"] .icono-luna {
   grid-template-areas:
     "asa"
     "contenido";
-  background: var(--superficie);
-  border-top: 1px solid var(--borde);
+  background: var(--superficie-baja);
+  border-top: 1px solid var(--borde-decorativo);
   max-height: 45dvh;
   overflow-y: auto;
   padding: var(--esp-2) var(--esp-3);
@@ -291,7 +293,7 @@ html[data-theme="dark"] .icono-luna {
   #sidebar {
     width: var(--ancho-panel);
     border-top: 0;
-    border-left: 1px solid var(--borde);
+    border-left: 1px solid var(--borde-decorativo);
     max-height: none;
   }
 }
@@ -314,7 +316,7 @@ html[data-theme="dark"] .icono-luna {
   #sidebar {
     width: var(--ancho-panel);
     border-top: 0;
-    border-left: 1px solid var(--borde);
+    border-left: 1px solid var(--borde-decorativo);
     max-height: none;
     overflow-y: auto;
   }

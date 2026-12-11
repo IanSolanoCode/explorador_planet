@@ -64,8 +64,6 @@
   --borde-decorativo: #282d3d;
   /* Borde de campos, botones, píldora y controles flotantes (>= 3:1). */
   --borde-control: #707a8a;
-  /* Puente temporal: se retira cuando todas las hojas usen los dos bordes. */
-  --borde: var(--borde-control);
   --error: #ff5449;
   /* Texto de chips sobre --superficie-alta. */
   --chip-texto: #e5e7eb;
