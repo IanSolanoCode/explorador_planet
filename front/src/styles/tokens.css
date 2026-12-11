@@ -1,5 +1,8 @@
 /* ==========================================================================
    tokens.css — variables de diseño, tema y base global.
+   Fuente única de color y medida (DISENO.md §4). Ninguna hoja debe escribir
+   un color hexadecimal: todo sale de aquí. El reproductor es oscuro en los dos
+   temas y por eso tiene su propia familia --rep-*.
    ========================================================================== */
 
 * {
@@ -24,41 +27,76 @@
   --fs-14: 14px;
   --fs-16: 16px;
   --fs-20: 20px;
+  --fs-22: 22px;
   --fs-28: 28px;
+  --lh-16: 16px;
+  --lh-20: 20px;
+  --lh-22: 22px;
+  --lh-28: 28px;
+  --lh-34: 34px;
   --fw-400: 400;
   --fw-500: 500;
   --fw-600: 600;
   --fw-700: 700;
+  --fw-800: 800;
+  /* Identificadores técnicos (bloqueos): monoespaciada del sistema, sin
+     descargar otra fuente. */
+  --fuente-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 
   /* --- acento (solo como relleno con texto oscuro) --- */
   --acento: #ffd700;
   --acento-texto: #111111;
-  --acento-icono: #ffd700; /* para iconos/líneas; en claro se oscurece */
+  /* Trazos e iconos dorados. Nunca se pintan directamente sobre el globo:
+     siempre van sobre una superficie propia (invariante de DISENO.md §1). */
+  --acento-icono: #ffd700;
 
   /* --- tema oscuro (por defecto) --- */
-  --fondo: #14151C;
-  --superficie: #1D1F29;
-  --borde: #70747E; /* >=3.5:1 sobre superficie (3.51) con margen */
-  --texto: #F3F3F0;
-  --texto-2: #A3A6B3;
-  --placeholder: #8A8E99;
-  --aviso-bg: #3B3215;
-  --aviso-texto: #F5D778;
-  --error-bg: #3B2424;
-  --error-texto: #F5A3A3;
-  --ok-bg: #1E3122;
-  --ok-texto: #A6E3A6;
-  --foco: #ffd700;
-  --foco-alt: #0a0a0f;
+  /* Tres superficies + el fondo: fondo base y campos / panel, hoja y dock /
+     tarjetas, modales y menús / botones secundarios, chips y píldora. */
+  --fondo: #111318;
+  --superficie-baja: #161922;
+  --superficie: #1c202b;
+  --superficie-alta: #252a38;
+  --texto: #f3f4f6;
+  --texto-2: #b8c0d0;
+  --placeholder: #8a8e99;
+  /* Contorno decorativo de tarjetas (1.19:1): jamás un control. */
+  --borde-decorativo: #282d3d;
+  /* Borde de campos, botones, píldora y controles flotantes (>= 3:1). */
+  --borde-control: #707a8a;
+  /* Puente temporal: se retira cuando todas las hojas usen los dos bordes. */
+  --borde: var(--borde-control);
+  --error: #ff5449;
+  /* Texto de chips sobre --superficie-alta. */
+  --chip-texto: #e5e7eb;
+  --aviso-bg: #3b3215;
+  --aviso-texto: #f5d778;
+  --error-bg: #3b2424;
+  --error-texto: #f5a3a3;
+  --ok-bg: #1e3122;
+  --ok-texto: #a6e3a6;
+  --scrim: rgba(0, 0, 0, 0.6);
 
   /* --- reproductor: tarjeta oscura fija en ambos temas --- */
-  --rep-bg: #14151C;
-  --rep-superficie: #1D1F29;
-  --rep-texto: #F3F3F0;
-  --rep-texto-2: #A3A6B3;
-  /* Borde del reproductor: 3.51:1 sobre --rep-superficie y 3.52:1 sobre el
-     overlay negro al 88 % de pantalla completa compuesto sobre blanco. */
-  --rep-borde: #70747E;
+  --rep-bg: #111318;
+  --rep-superficie: #161922;
+  --rep-texto: #f3f4f6;
+  --rep-texto-2: #b8c0d0;
+  --rep-borde: #707a8a;
+
+  /* --- foco: anillo doble con los mismos dos tonos en ambos temas --- */
+  /* 2 px pegados al control (interior) + 2 px por fuera (exterior). Sobre
+     fondos oscuros se ve el dorado; sobre claros, el interior. */
+  --foco-interior: #111318;
+  --foco-exterior: #ffd700;
+
+  /* --- movimiento (solo transform, opacity y color) --- */
+  --mov-cambio: 120ms;
+  --mov-entrada: 220ms;
+  --mov-salida: 160ms;
+  --curva-cambio: ease-out;
+  --curva-entrada: cubic-bezier(0.2, 0, 0, 1);
+  --curva-salida: cubic-bezier(0.3, 0, 1, 1);
 
   /* --- capas --- */
   --z-globo: 0;
@@ -71,21 +109,26 @@
 }
 
 html[data-theme="light"] {
-  --fondo: #F4F4EF;
-  --superficie: #FFFFFF;
-  --borde: #84847C;
-  --texto: #14151C;
-  --texto-2: #5B5E6B;
-  --placeholder: #6B707B;
-  --aviso-bg: #F7E7C3;
-  --aviso-texto: #5F4700;
-  --error-bg: #F9DDDD;
-  --error-texto: #7A2A2A;
-  --ok-bg: #DDEEDD;
-  --ok-texto: #24582A;
-  --foco: #14151C;
-  --foco-alt: #FFFFFF;
+  --fondo: #f5f7fa;
+  --superficie-baja: #ffffff;
+  --superficie: #f0f2f7;
+  --superficie-alta: #e4e8f0;
+  --texto: #111318;
+  --texto-2: #4a5264;
+  --placeholder: #666c78;
+  --borde-decorativo: #dce1ec;
+  --borde-control: #7a8294;
+  --error: #ba1a1a;
+  --chip-texto: #1f2430;
+  --aviso-bg: #f7e7c3;
+  --aviso-texto: #5f4700;
+  --error-bg: #f9dddd;
+  --error-texto: #7a2a2a;
+  --ok-bg: #ddeedd;
+  --ok-texto: #24582a;
   --acento-icono: #8a6d00;
+
+  /* El reproductor NO se sobrescribe: es oscuro en los dos temas. */
 
   color-scheme: light;
 }
@@ -118,11 +161,19 @@ body:not(.es-admin) .btn-bloquear {
   display: none !important;
 }
 
-/* Foco: doble anillo (acento + tono opuesto) visible sobre cualquier fondo. */
+/* Placeholder con el mismo contraste que el resto del texto secundario.
+   `opacity: 1` neutraliza el 0.54 que Firefox aplica por defecto. */
+::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+
+/* Foco: doble anillo (interior pegado al control + dorado por fuera) visible
+   sobre cualquier fondo. Los dos tonos son fijos, no se invierten con el tema. */
 :focus-visible {
-  outline: 2px solid var(--foco);
+  outline: 2px solid var(--foco-exterior);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--foco-alt);
+  box-shadow: 0 0 0 2px var(--foco-interior);
 }
 
 /* Botón: sin estilos de agente que rompan el layout. */
