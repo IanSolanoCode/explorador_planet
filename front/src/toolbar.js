@@ -16,10 +16,14 @@ function setupToolbar() {
   
   botones.forEach((btn) => {
     btn.addEventListener('click', () => {
-      // Quitar clase active de todos
-      botones.forEach((b) => b.classList.remove('active'));
+      // Quitar clase active de todos (y reflejarlo en aria-pressed; §5.1).
+      botones.forEach((b) => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+      });
       // Añadir clase active al clicado
       btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
       
       const tab = btn.dataset.tab;
       escribirEstado('modoActual', tab);

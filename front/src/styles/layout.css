@@ -33,6 +33,10 @@ body {
    none` deja pasar los gestos del globo por los huecos y los controles lo
    reactivan. */
 #barra-superior {
+  /* Margen de la barra (§3.2 y §3.3): 16 px en móvil, 24 en escritorio y 12
+     por debajo de 360. Las media queries de más abajo solo cambian esta
+     variable, para no repetir el relleno ni desalinear la safe-area. */
+  --margen-barra: var(--esp-4);
   /* La cuadrícula, no un `right` manual, limita la barra a la columna del globo:
      al abrir el panel no puede pisar su título ni su X. */
   grid-area: globo;
@@ -41,19 +45,19 @@ body {
   position: relative;
   z-index: var(--z-ui);
   pointer-events: none;
-  /* Controles a la izquierda y pestañas Radio/TV a la derecha. En móvil cabe
-     una sola fila; solo si el interruptor crece se permite una segunda fila
-     flotante para no tapar la cuenta. */
+  /* §3.2: tres botones a la izquierda y la píldora a la derecha; si no caben,
+     la píldora baja a una segunda fila y se centra (ver `nav.segmentado`). */
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  /* Si el interruptor Radio/TV no cabe junto a los tres botones (texto del
-     sistema, métricas de fuente, zoom), baja a una segunda fila flotante en
-     vez de comprimir los botones y tapar la cuenta. El globo no se mueve:
-     la barra ocupa la misma celda. */
   flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
   gap: var(--esp-2);
-  padding: calc(env(safe-area-inset-top, 0px) + var(--esp-2)) var(--esp-3) var(--esp-2);
+  /* El safe-area se suma al margen superior y se respeta en los laterales. */
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--margen-barra))
+    max(var(--margen-barra), env(safe-area-inset-right, 0px))
+    var(--margen-barra)
+    max(var(--margen-barra), env(safe-area-inset-left, 0px));
 }
 
 #barra-superior button,
@@ -67,7 +71,8 @@ body {
   align-items: center;
   gap: var(--esp-2);
   min-width: 0;
-  /* Ocupa el espacio libre y empuja las pestañas al extremo derecho. */
+  /* Absorbe el espacio libre: la píldora queda a la derecha y, al envolver,
+     esta fila ya ocupa todo el ancho y la píldora puede centrarse sola. */
   flex: 1 1 auto;
 }
 
@@ -82,8 +87,10 @@ nav.segmentado {
   align-items: center;
   align-self: center;
   flex: 0 0 auto;
-  /* Si la barra envuelve, el interruptor queda alineado a la derecha en su fila. */
-  margin-left: auto;
+  /* En la misma fila, `#controles-izquierda` absorbe el espacio y la deja a la
+     derecha; cuando envuelve a una segunda fila, los márgenes automáticos la
+     centran (§3.2). */
+  margin-inline: auto;
   gap: 0;
   /* Píldora Radio/TV: botón secundario de §4 (superficie-alta + borde-control). */
   background: var(--superficie-alta);
@@ -94,26 +101,31 @@ nav.segmentado {
   padding: 1px 3px;
 }
 
-/* En teléfonos estrechos el nombre completo de la cuenta no cabe junto a las
-   pestañas: se conserva el avatar y el nombre pasa al menú.
-   Corte exacto `<480px` con la sintaxis de rangos de Media Queries Nivel 4
-   (Chrome/Edge 104+, Firefox 63+, Safari/iOS 16.4+; caniuse ~96% global).
-   `max-width: 479px` dejaba fuera anchos fraccionarios como 479,1 px. */
-@media (width < 480px) {
-  .cuenta-nombre { display: none; }
-  .btn-cuenta {
-    width: 44px;
-    min-width: 44px;
-    padding: 0;
-    justify-content: center;
+/* Escritorio (§3.3): cuadrícula de tres columnas. La primera nunca baja de
+   `max-content` (los botones) y la tercera absorbe el espacio libre, así la
+   píldora se centra en el hueco cuando hay sitio y queda pegada tras los
+   botones cuando no lo hay. */
+@media (min-width: 768px) {
+  #barra-superior {
+    --margen-barra: var(--esp-5);
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+    justify-content: normal;
+  }
+
+  #controles-izquierda {
+    flex: none;
+  }
+
+  nav.segmentado {
+    margin-inline: 0;
   }
 }
 
-/* 320 px es el mínimo probado; por debajo, recorta solo el margen lateral. */
-@media (max-width: 319px) {
+/* 320 px es el mínimo probado; por debajo de 360 solo se recorta el margen. */
+@media (width < 360px) {
   #barra-superior {
-    padding-left: var(--esp-2);
-    padding-right: var(--esp-2);
+    --margen-barra: var(--esp-3);
   }
 }
 
@@ -133,8 +145,9 @@ nav.segmentado {
   color: var(--acento-texto);
 }
 
-/* Botón de icono: control flotante sobre el globo. §4 le asigna
-   superficie-baja al 92 % y borde-control; el dorado nunca va directo aquí. */
+/* Botón de icono: control flotante circular sobre el globo (§3.4: 44×44,
+   icono de 20). §4 le asigna superficie-baja al 92 % y borde-control; el
+   dorado nunca va directo aquí. */
 .btn-icono {
   display: inline-flex;
   align-items: center;
@@ -145,17 +158,16 @@ nav.segmentado {
   background: var(--superficie-baja);
   background: color-mix(in srgb, var(--superficie-baja) 92%, transparent);
   border: 1px solid var(--borde-control);
-  border-radius: var(--radio-s);
+  border-radius: 50%;
   color: var(--texto);
 }
 
-.btn-icono svg { width: 24px; height: 24px; }
+.btn-icono svg { width: 20px; height: 20px; }
 
-/* Tema: se muestra solo el icono del modo al que se puede cambiar. En claro
-   se ve la luna (pasar a oscuro) y en oscuro el sol (pasar a claro), evitando
-   los dos iconos apiñados dentro del botón. */
-html[data-theme="light"] .icono-sol,
-html[data-theme="dark"] .icono-luna {
+/* Tema: se muestra el icono del modo actual (§5.1): luna en oscuro, sol en
+   claro. El `aria-label` sigue describiendo la acción (tema.js). */
+html[data-theme="dark"] .icono-sol,
+html[data-theme="light"] .icono-luna {
   display: none;
 }
 
