@@ -2,9 +2,19 @@
 
 Estado del proyecto **Explorador Planet**. Actualizar al terminar cada tarea.
 
-Última actualización: 2026-12-01
+Última actualización: 2026-12-10
 
 ## Hecho
+
+- **Rediseño Stitch — bloque 0: tokens y tema (2026-12-10)** (rama `rediseno-stitch`, sin tocar `api/`, sin push):
+  - **Especificación** (`8add4c4 docs: especificacion de diseno`, solo `docs/diseno/DISENO.md`): `borde-decorativo` = `#282D3D` con su ratio real (1,19:1, solo tarjetas), `borde-control` oscuro = `#707A8A`, placeholders `#8A8E99`/`#666C78`, y la **invariante del acento** (el dorado nunca se pinta directo sobre el globo; el par `#FFD700` sobre el hielo, 1,40:1, queda excluido).
+  - **Paleta y tema** (`02a0576 tokens: paleta y tema de la seccion 4`): `tokens.css` con la paleta de §4 (fondo, superficie-baja, superficie, superficie-alta, texto, texto-2, placeholder, borde-decorativo, borde-control, chip-texto, error, scrim), familia `--rep-*` oscura en ambos temas, foco interior/exterior de dos tonos, tipografía 22/28 y 800, monoespaciada del sistema y movimiento. Se añade `::placeholder` global y `:focus-visible` de doble anillo. `theme-color` pasa a `#111318` (oscuro) / `#F5F7FA` (claro) en `index.html` y `tema.js`.
+  - **Re-apuntado** (`b8062fb tokens: re-apuntar consumidores`): solo cambia qué variable usa cada declaración, sin tocar geometría. Panel/hoja y controles flotantes → `--superficie-baja`; tarjetas, modales y menús → `--superficie`; píldora Radio/TV, chips y botones secundarios → `--superficie-alta`; contornos de tarjeta, panel, diálogo, menú y aviso → `--borde-decorativo`; campos, botones, píldora y flotantes → `--borde-control`; texto de chip → `--chip-texto`. `--borde` queda con **0 usos** (comprobado con `Select-String`) y se elimina.
+  - **Contraste** (`node tools/comprobar-contraste.mjs`, reescrito con la paleta nueva y salida 1 si falla): pasan los **66 pares obligatorios** en ambos temas, contra negro y blanco del globo, flotantes al 92 % (borde 3,25 oscuro / 3,23 claro) y reproductor. Únicos INFO: bordes decorativos (1,19 / 1,17, son contornos) y el contacto directo thumb/pista del volumen (hay anillo de 2 px). Único EXCLUIDO documentado: `acento-icono` sobre el hielo (1,40), imposible por la invariante.
+  - **Geometría idéntica**: 328 valores de rectángulos (barra, `.btn-icono`, `.btn-cuenta`, toolbar, `#sidebar`, `#country-info`, reproductor y globo; 4 estados × 1280×720 y 390×844) medidos por CDP antes y después del bloque: **0 diferencias**. La salida del comprobador de solapes también es idéntica; persisten los solapes intencionados de barra/dock sobre el globo y el falso positivo conocido `div.volumen-control scroll-horizontal (53 > 44)`.
+  - `npx eslint main.js src` (0), `node --check` de lo tocado (0) y `npm run build` con salida real (0; CSS 25,49 kB, JS 2.036,67 kB, hls 579,11 kB).
+  - **Decisión**: el borde del control flotante se mide sobre `--superficie-baja` porque §4 se lo asigna; con `--superficie` al 92 % daba 2,96 (oscuro) y 2,89 (claro), y el re-apuntado de este mismo bloque lo lleva a 3,25 / 3,23.
+  - **No comprobado**: tema claro contra capturas de referencia (solo cálculo de contraste), Safari/iOS/Firefox, teléfono real, safe-area real, lector de pantalla y la API real (no arrancada; los estados del arnés son sintéticos). Capturas comparadas a 1280×720 y 390×844, no a los seis tamaños de §11 (corresponde a los bloques de layout).
 
 - **Barra en la celda del globo, corte 480 y pestañas de 44 px (2026-12-01)** (rama `rediseno-desde-cero`, sin tocar la API):
   - **Corte 480 px**: `layout.css` y `modales.css` usan `@media (width < 480px)` y `cuenta.js` una única `CONSULTA_SOLO_ICONO = '(width < 480px)'` para `soloIcono()` y el listener de `matchMedia`. Se descarta `max-width: 479px`: con anchos fraccionarios (479,1 px) CSS y JS quedaban desfasados. Sintaxis de rangos de Media Queries Nivel 4: Chrome/Edge 104+, Firefox 63+, Safari/iOS 16.4+ (caniuse «Media Queries: Range Syntax», 96,02 % global, https://caniuse.com/css-media-range-syntax); no hace falta fallback porque el proyecto ya exige `:has()` y `color-mix()`. MDN: https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_media_queries/Using_media_queries. Medido con Edge headless (dpr 1): 478/479 → móvil (nombre oculto, botón 44 px), 480 → escritorio (nombre visible, 122,02 px). No se pudo emular un ancho fraccionario por CDP (solo enteros), pero la condición es la misma en CSS y JS.
@@ -375,6 +385,8 @@ Estado del proyecto **Explorador Planet**. Actualizar al terminar cada tarea.
 
 ## Pendiente
 
+- **Bloque 7 — sombras**: las sombras siguen literales en `rgba()` (`componentes.css`, `modales.css` y `reproductor.css`, incluido el scrim de `modales.css`); tokenizarlas o justificar sus valores en ese bloque (deuda anotada en el bloque 0, decisión D6).
+- **Bloques 1-11 del rediseño**: seguir `docs/diseno/DISENO.md` §12, un commit local por bloque y parada tras cada uno.
 - **Probar clics en el globo, reproducción de audio/video y controles de ambos reproductores** en navegador real
 - **Probar cuentas y favoritos contra la API real**: login/registro, 422 por campo, 429, 401 de sesión caducada, límite de 200 y CORS
 - **Probar favoritos de radio y TV**: alta/baja del corazón, lista "Mis favoritos" y reproducción desde esa sección
@@ -524,6 +536,9 @@ Estado del proyecto **Explorador Planet**. Actualizar al terminar cada tarea.
 - Frontend (admin): el panel se separa en `admin.js` (botón, tarjeta y formulario) y `admin-bloqueos.js` (listado y desbloqueo) para respetar el límite de ~500 líneas por archivo. El sentido de dependencia es `admin.js` → `admin-bloqueos.js`; el segundo no importa al primero.
 - Frontend (admin): al bloquear se detiene el reproductor solo si la URL que está sonando coincide con la `streamUrl` de esa tarjeta (los reproductores no exponen el `id`), y se borra el favorito local del `Map`; la API ya oculta los bloqueados en la siguiente carga.
 - Frontend (admin): un 403 nunca cierra la sesión; se muestra "No tienes permisos de administrador". El 401 se delega en `api.js`, que cierra la sesión local y avisa como en el resto de la app.
+- Rediseño (bloque 0): `borde-decorativo` es solo para contornos de tarjetas, panel, diálogo, menú y aviso (1,19:1); cualquier campo, botón, píldora o control flotante usa `borde-control` (≥3:1). No hay un tercer token de borde.
+- Rediseño (bloque 0): los controles flotantes son `superficie-baja` al 92 %; el borde se verifica contra el peor extremo del globo (3,25 oscuro sobre hielo / 3,23 claro sobre espacio). Si cambia la opacidad, hay que recalcular.
+- Rediseño (bloque 0): el dorado nunca se pinta directo sobre el globo (invariante de `DISENO.md` §1); por eso el par dorado/hielo queda excluido de la tabla de contraste y el foco usa doble anillo fijo (interior `#111318`, exterior `#FFD700`) en ambos temas.
 
 ### Problemas abiertos
 
