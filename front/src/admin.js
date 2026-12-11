@@ -35,10 +35,13 @@ function claveFavorito(tipo, itemId) {
 // Item "Bloqueos" del menú de cuenta (solo visible para administradores)
 // ---------------------------------------------------------------------------
 
+// Se ejecuta al salir de la vista de administración: el ítem "Bloqueos" y el
+// botón de cuenta dejan de estar marcados (§5.1).
 function desactivarBotonAdmin() {
-  const item = document.getElementById('btn-bloqueos');
-  if (!item) return;
-  item.classList.remove('activo');
+  for (const id of ['btn-bloqueos', 'btn-cuenta']) {
+    const item = document.getElementById(id);
+    if (item) item.classList.remove('activo');
+  }
 }
 
 // Se ejecuta en cada cambio de sesión: ajusta la clase global y limpia el
@@ -401,12 +404,18 @@ function setupAdmin() {
     });
   }
 
-  // Al cambiar de vista, el item "Bloqueos" deja de estar activo.
+  // Al cambiar de vista, el item "Bloqueos" (y el botón de cuenta) dejan de
+  // estar activos.
   const botonFavoritos = document.getElementById('btn-favoritos');
   if (botonFavoritos) botonFavoritos.addEventListener('click', desactivarBotonAdmin);
   document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
     btn.addEventListener('click', desactivarBotonAdmin);
   });
+  // La vista también se abandona al cerrar la hoja; al elegir un país lo hace
+  // `handleCountryClick` (globo.js) para no perder el acento por un clic en el
+  // océano que no cambia el panel.
+  const cerrarHoja = document.querySelector('#sidebar .hoja-cerrar');
+  if (cerrarHoja) cerrarHoja.addEventListener('click', desactivarBotonAdmin);
 }
 
-export { crearBotonBloquear, setupAdmin };
+export { crearBotonBloquear, desactivarBotonAdmin, setupAdmin };

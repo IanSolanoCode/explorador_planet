@@ -5,6 +5,7 @@ import Globe from 'globe.gl';
 import { escribirEstado, leerEstado } from './estado.js';
 import { getIso2, getName } from './paises.js';
 import { actualizarPanel, actualizarPanelTv } from './panel.js';
+import { desactivarBotonAdmin } from './admin.js';
 import { cargarRadio } from './radio.js';
 import { cargarTv } from './tv.js';
 import { marcarVistaFavoritos } from './favoritos.js';
@@ -61,6 +62,9 @@ function calcularCentro(feature) {
 function handleCountryClick(feature) {
   escribirEstado('selectedFeature', feature);
   marcarVistaFavoritos(false);
+  // Elegir país sustituye el panel: la vista "Bloqueos" deja de estar abierta
+  // y su acento en el botón de cuenta se retira (§5.1).
+  desactivarBotonAdmin();
   aplicarEstilos();
 
   // Vuelo suave de la cámara hacia el país seleccionado (~1 s).

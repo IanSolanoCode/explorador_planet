@@ -153,6 +153,11 @@ function mostrarBloqueos() {
     boton.classList.add('activo');
   }
 
+  // §5.1: con la vista "Bloqueos" abierta, el botón de cuenta lleva relleno
+  // acento. Se retira al salir de la vista (admin.js, `desactivarBotonAdmin`).
+  const cuenta = document.getElementById('btn-cuenta');
+  if (cuenta) cuenta.classList.add('activo');
+
   renderBloqueosPanel({ cargando: true });
   cargarBloqueos();
 }

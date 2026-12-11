@@ -6,6 +6,38 @@ Estado del proyecto **Explorador Planet**. Actualizar al terminar cada tarea.
 
 ## Hecho
 
+- **Rediseño Stitch — bloque 1: barra superior y menú de cuenta (2026-12-10)** (rama `rediseno-stitch`, sin tocar `api/`, sin push). Dos commits locales:
+  - **Layout de la barra** (`1b0c5a1 layout: barra superior, botones y pildora Radio/TV`): `layout.css`, `toolbar.js` e `index.html`.
+    - Móvil (`<768`): `display: flex` + `flex-wrap` + `justify-content: space-between`; tres botones a la izquierda, píldora a la derecha (`nav.segmentado { margin-inline: auto }`, que la centra cuando envuelve). Escritorio (`≥768`): `display: grid` con `grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr)`; la primera columna nunca baja de `max-content` y `nav.segmentado` recupera `margin-inline: 0`.
+    - Márgenes por variable `--margen-barra`: 16 px en móvil, 24 en escritorio y 12 por debajo de 360; el `safe-area-inset-*` se suma al margen superior y se respeta en los laterales con `max()`. La barra sigue en la celda del globo (`grid-area: globo`), sin `fixed`/`absolute`, con `pointer-events: none` y `auto` en cada control.
+    - Botones circulares de 44×44 con icono de 20 (§3.4, aprobado): tema, favoritos y cuenta. El tema muestra el **icono del modo actual** (luna en oscuro, sol en claro) y `tema.js` mantiene el `aria-label` de la acción.
+    - Radio/TV: solo se añade `aria-pressed` en el punto donde cambia `active` y la inicial en el HTML; el contenedor pasa a `aria-label="Tipo de contenido"`. Sin `role="tab"` ni `aria-selected` (no hay `tablist`/`tabpanel` reales y el requisito 6 no permite tocar su lógica).
+    - **Posición real de la píldora** (CDP, panel abierto y reproductor visible, dpr 1; `Δ` = centro de la píldora − centro de la barra):
+
+      | Viewport | Barra | Píldora | Envuelve | Δ centro | Hueco tras botones | Resultado |
+      | --- | --- | --- | --- | --- | --- | --- |
+      | 320×568 | 320×72 | 127,09×48 en x=180,91 | no | 84,45 | 20,91 | pegada a la derecha (margen 12, holgura 0) |
+      | 360×640 | 360×80 | ídem en x=216,91 | no | 100,45 | 52,91 | pegada a la derecha (margen 16, holgura 0) |
+      | 390×844 | 390×80 | ídem en x=246,91 | no | 115,45 | 82,91 | pegada a la derecha (margen 16, holgura 0) |
+      | 768×1024 | 388×96 | ídem en x=180 | no | 49,55 | 8 | pegada justo tras los botones |
+      | 900×800 | 520×96 | ídem en x=196,45 | no | 0 | 24,45 | **centrada en la barra** |
+      | 1024×768 | 644×96 | ídem en x=258,45 | no | 0 | 86,45 | **centrada en la barra** |
+      | 1280×720 | 900×96 | ídem en x=386,45 | no | 0 | 214,45 | **centrada en la barra** |
+
+      El **umbral de centrado** está en ~867 px de viewport con el panel abierto (380 px): por debajo, la columna 1 topa con `max-content` (148 px) y la píldora queda pegada tras los botones; por encima, las dos columnas `1fr` se igualan y `Δ = 0`. En móvil, la píldora **sí cabe** con las métricas reales (160,91 + 8 + 127,09 = 296 = 320 − 24), así que no envuelve a 320; la prueba controlada con `min-width: 220px` la obliga a envolver y confirma el centrado (`Δ = 0`, barra de 124 px).
+    - **Paso del globo**: `elementFromPoint` en el punto medio de los tres huecos (tema↔favoritos, favoritos↔cuenta, botones↔píldora) devuelve el `canvas` del globo en los **siete anchos (21/21)**, así que el contenedor no intercepta el arrastre.
+  - **Menú de cuenta** (`cuenta: menu con cabecera, iconos y foco`, segundo commit local): `cuenta.js`, `index.html`, `iconos.js`, `modales.css`, `layout.css`, `admin.js`, `admin-bloqueos.js`, `globo.js`, `DISENO.md` §5.2 y `front/AGENTS.md`.
+    - La cuenta es **solo icono en todos los anchos**: se eliminan `CONSULTA_SOLO_ICONO`, `soloIcono()`, el nombre del botón y los tres cortes de 480 px (`cuenta.js`, `layout.css`, `modales.css`). `aria-label` "Cuenta" sin sesión y "Cuenta de {nombre}" con sesión; el nombre visible pasa al encabezado del menú.
+    - Menú anclado al botón (`position: absolute`): **224 px** en escritorio y **ancho −24 px** por debajo de 768 (12 por lado, con safe-area y scroll interno). Encabezado de **44 px con separador** (`borde-decorativo`): escudo decorativo en `acento-icono` solo con `es-admin`, nombre 14/700 con elipsis y "administrador" en texto solo para lectores de pantalla; no es `menuitem`, no es enfocable y el menú toma su nombre accesible de ahí (`aria-labelledby`). Ítems de **44 px** con icono de 20 en `currentColor` (corazón, escudo y salir) y el texto como nombre accesible.
+    - Con sesión: encabezado, "Mis favoritos", "Bloqueos" (solo admin) y "Salir". Sin sesión el menú no se abre: el clic lanza el modal. "Mis favoritos" reutiliza el clic sintético en `#btn-favoritos` y, si la vista ya está abierta, solo cierra el menú.
+    - `aria-haspopup="menu"`, `aria-expanded` sincronizado; Escape cierra y **devuelve el foco al botón**; clic fuera cierra sin robar el foco (queda donde el usuario hizo clic). Al cerrar sesión con el menú abierto se cierra solo.
+    - **Medición del menú**: escritorio 224×190 en (128,74), con el botón en (128,26,44×44) y 4 px de separación; cabecera 44 y cada ítem 44 (127/171/215). Móvil 390×844: 366×190 en (12,84) = ancho −24. Admin: 3 ítems con SVG y escudo visible; usuario: 2 ítems y escudo `display: none`; sin sesión: modal abierto, menú cerrado y `aria-label="Cuenta"`.
+    - **Acento de cuenta** (§5.1): `[aria-expanded="true"]` con el menú abierto y `.activo` con la vista "Bloqueos" (se añade en `mostrarBloqueos` y se retira en `desactivarBotonAdmin` al cambiar de pestaña, abrir favoritos, cerrar la hoja o **elegir un país** —desde `handleCountryClick`—). Un clic en el globo que no cambia el panel (océano) **conserva** el acento. Medido: fondo `rgb(255,215,0)` y texto `rgb(17,17,17)`.
+    - **Corrección durante la verificación**: en la primera pasada Escape cerraba el menú pero el foco se quedaba en un ítem ya oculto; `cerrarMenu` ahora recibe `devolverFoco` y el arnés confirma `foco=btn-cuenta` tras Escape.
+  - **Verificación**: `npx eslint main.js src` (0), `node --check` de lo tocado (0), `npm run build` con salida real (0; CSS 26,12 kB, JS 2.037,66 kB, hls 579,11 kB) y `node tools/comprobar-contraste.mjs` con los **66 pares** en OK. `tools/comprobar-layout.js` incrustado en el arnés: 0 desbordes (salvo el falso positivo preexistente `div.volumen-control scroll-horizontal`), **0 zonas táctiles <44 px** y 0 textos cortados en 1280×720 y 390×844; los solapes con el globo son intencionados. Comparado con la geometría del bloque 0: 328 valores, **84 diferencias esperadas** (barra 64→96/80, padding 8/12→24/16, `btnCuenta` 96,39→44, píldora reubicada, iconos 24→20) y ningún solape nuevo entre controles. Capturas `05-menu-1280x720`, `05-menu-390x844`, `barra-*` comparadas con `docs/diseno/05-menu-cuenta-*` y `01-inicio-*`.
+  - **Decisiones**: encabezado con separador y no accionable; iconos en los ítems; cuenta solo icono; `aria-pressed` en Radio/TV; el menú móvil se ancla a la barra (no al botón) para ocupar el ancho útil. Anotado también en `DISENO.md` §5.2 y `front/AGENTS.md`.
+  - **No comprobado**: navegación del menú con flechas (no implementada; sí tabulación y foco), lector de pantalla real, tema claro contra las capturas, Safari/iOS/Firefox, teléfono real, notch/safe-area reales, ancho fraccionario, login contra la API real (sesiones simuladas con `escribirEstado`) y el panel de "Bloqueos" con datos (sin API responde el estado de error; el acento de cuenta sí se comprobó).
+
 - **Rediseño Stitch — bloque 0: tokens y tema (2026-12-10)** (rama `rediseno-stitch`, sin tocar `api/`, sin push):
   - **Especificación** (`8add4c4 docs: especificacion de diseno`, solo `docs/diseno/DISENO.md`): `borde-decorativo` = `#282D3D` con su ratio real (1,19:1, solo tarjetas), `borde-control` oscuro = `#707A8A`, placeholders `#8A8E99`/`#666C78`, y la **invariante del acento** (el dorado nunca se pinta directo sobre el globo; el par `#FFD700` sobre el hielo, 1,40:1, queda excluido).
   - **Paleta y tema** (`02a0576 tokens: paleta y tema de la seccion 4`): `tokens.css` con la paleta de §4 (fondo, superficie-baja, superficie, superficie-alta, texto, texto-2, placeholder, borde-decorativo, borde-control, chip-texto, error, scrim), familia `--rep-*` oscura en ambos temas, foco interior/exterior de dos tonos, tipografía 22/28 y 800, monoespaciada del sistema y movimiento. Se añade `::placeholder` global y `:focus-visible` de doble anillo. `theme-color` pasa a `#111318` (oscuro) / `#F5F7FA` (claro) en `index.html` y `tema.js`.
@@ -386,7 +418,7 @@ Estado del proyecto **Explorador Planet**. Actualizar al terminar cada tarea.
 ## Pendiente
 
 - **Bloque 7 — sombras**: las sombras siguen literales en `rgba()` (`componentes.css`, `modales.css` y `reproductor.css`, incluido el scrim de `modales.css`); tokenizarlas o justificar sus valores en ese bloque (deuda anotada en el bloque 0, decisión D6).
-- **Bloques 1-11 del rediseño**: seguir `docs/diseno/DISENO.md` §12, un commit local por bloque y parada tras cada uno.
+- **Bloques 2-11 del rediseño**: seguir `docs/diseno/DISENO.md` §12, un commit local por bloque y parada tras cada uno (bloques 0 y 1 hechos).
 - **Probar clics en el globo, reproducción de audio/video y controles de ambos reproductores** en navegador real
 - **Probar cuentas y favoritos contra la API real**: login/registro, 422 por campo, 429, 401 de sesión caducada, límite de 200 y CORS
 - **Probar favoritos de radio y TV**: alta/baja del corazón, lista "Mis favoritos" y reproducción desde esa sección

@@ -1,43 +1,57 @@
-// Botón y menú de cuenta (icono + nombre). En móvil el botón es solo icono y
-// el nombre se muestra dentro del menú. El menú incluye "Bloqueos" (solo para
-// administradores) y "Salir".
+// Botón y menú de cuenta. El botón es solo icono en todos los anchos (§5.1) y
+// el nombre vive en el encabezado del menú. §5.2: con sesión, "Mis favoritos",
+// "Bloqueos" (solo admin) y "Salir"; sin sesión, el clic abre el modal.
 
 import { leerEstado } from './estado.js';
 import { alCambiarSesion } from './registro.js';
 import { abrirModalAuth } from './modal-auth.js';
 import { cerrarSesionRemota } from './auth.js';
-
-// Mismo corte exacto que el CSS (`@media (width < 480px)`). Una sola constante
-// evita que la condición del CSS y la de `matchMedia` se desfasen si cambia.
-// Sintaxis de rangos de Media Queries Nivel 4: Chrome/Edge 104+, Firefox 63+,
-// Safari/iOS 16.4+ (caniuse ~96% global); el proyecto ya exige :has() y color-mix().
-const CONSULTA_SOLO_ICONO = '(width < 480px)';
+import { iconoCorazon, iconoEscudo, iconoSalir } from './iconos.js';
 
 function esAdmin() {
   const usuario = leerEstado('usuarioActual');
   return !!(usuario && usuario.role === 'admin');
 }
 
-// Por debajo de 480 px el botón es solo icono: el nombre visible pasa al menú
-// y el aria-label no puede depender del texto oculto.
-function soloIcono() {
-  return window.matchMedia(CONSULTA_SOLO_ICONO).matches;
-}
-
 function nombreDeUsuario(usuario) {
   return (usuario && typeof usuario.name === 'string' ? usuario.name : '').trim();
 }
 
-function cerrarMenu(boton, menu) {
+// Cierra el menú. Con `devolverFoco` (Escape) el foco vuelve siempre al botón;
+// en el resto de cierres solo si estaba dentro del menú (ítem pulsado), para
+// no robar el foco al elemento en el que el usuario acaba de hacer clic.
+function cerrarMenu(boton, menu, devolverFoco = false) {
   if (!menu) return;
+  const teniaFoco = menu.contains(document.activeElement);
   menu.hidden = true;
-  if (boton) boton.setAttribute('aria-expanded', 'false');
+  if (boton) {
+    boton.setAttribute('aria-expanded', 'false');
+    if (devolverFoco || teniaFoco) boton.focus();
+  }
+}
+
+// Iconos estáticos (iconos.js, currentColor) del menú. Los ítems conservan su
+// texto como nombre accesible y los SVG quedan aria-hidden. El escudo del
+// encabezado usa el acento mediante CSS y solo aparece con `es-admin`.
+function prepararIconosMenu() {
+  const escudo = document.querySelector('.cuenta-menu-escudo');
+  if (escudo && !escudo.firstChild) escudo.appendChild(iconoEscudo(20));
+
+  const conIcono = [
+    ['btn-menu-favoritos', iconoCorazon(false, 20)],
+    ['btn-bloqueos', iconoEscudo(20)],
+    ['btn-salir', iconoSalir(20)],
+  ];
+  for (const [id, icono] of conIcono) {
+    const boton = document.getElementById(id);
+    if (boton && !boton.querySelector('svg')) boton.prepend(icono);
+  }
 }
 
 function actualizarBotonCuenta() {
   const boton = document.getElementById('btn-cuenta');
-  const nombre = document.getElementById('cuenta-nombre');
   const menu = document.getElementById('menu-cuenta');
+  const cabecera = document.getElementById('menu-cuenta-cabecera');
   const menuNombre = document.getElementById('menu-cuenta-nombre');
   const itemBloqueos = document.getElementById('btn-bloqueos');
   if (!boton) return;
@@ -46,21 +60,16 @@ function actualizarBotonCuenta() {
   const nombreUsuario = nombreDeUsuario(usuario);
 
   if (usuario) {
-    const texto = nombreUsuario || 'Mi cuenta';
-    if (nombre) nombre.textContent = texto;
-    if (menuNombre) {
-      // El CSS lo oculta desde 480 px, donde el nombre ya va en el botón.
-      menuNombre.textContent = texto;
-      menuNombre.hidden = false;
-    }
-    // Con texto visible el nombre accesible lo contiene (WCAG 2.5.3); con solo
-    // icono, "Cuenta de X" es la única forma de oírlo.
+    if (menuNombre) menuNombre.textContent = nombreUsuario || 'Mi cuenta';
+    if (cabecera) cabecera.hidden = false;
+    // El icono aislado necesita el nombre en la etiqueta accesible.
     boton.setAttribute('aria-label', nombreUsuario ? `Cuenta de ${nombreUsuario}` : 'Cuenta');
   } else {
-    if (nombre) nombre.textContent = 'Entrar';
-    if (menuNombre) menuNombre.hidden = true;
-    // Icono aislado: se anuncia como "Cuenta". Con texto visible: "Entrar".
-    boton.setAttribute('aria-label', soloIcono() ? 'Cuenta' : 'Entrar');
+    if (menuNombre) menuNombre.textContent = '';
+    if (cabecera) cabecera.hidden = true;
+    boton.setAttribute('aria-label', 'Cuenta');
+    // La sesión pudo cerrarse con el menú abierto: no dejarlo visible.
+    if (menu && !menu.hidden) cerrarMenu(boton, menu);
   }
 
   // "Bloqueos" solo para administradores.
@@ -73,7 +82,10 @@ function setupCuenta() {
   const boton = document.getElementById('btn-cuenta');
   const menu = document.getElementById('menu-cuenta');
   const contenedor = document.getElementById('cuenta');
+  const itemFavoritos = document.getElementById('btn-menu-favoritos');
   const botonSalir = document.getElementById('btn-salir');
+
+  prepararIconosMenu();
 
   if (boton) {
     boton.addEventListener('click', (evento) => {
@@ -85,6 +97,16 @@ function setupCuenta() {
       if (!menu) return;
       menu.hidden = !menu.hidden;
       boton.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
+    });
+  }
+
+  if (itemFavoritos) {
+    itemFavoritos.addEventListener('click', () => {
+      // Si la vista ya está abierta, el menú solo se cierra: el interruptor
+      // abrir/cerrar es el corazón, no este ítem.
+      if (leerEstado('vistaFavoritos')) return;
+      const corazon = document.getElementById('btn-favoritos');
+      if (corazon) corazon.click();
     });
   }
 
@@ -112,19 +134,12 @@ function setupCuenta() {
     document.addEventListener('keydown', (evento) => {
       if (evento.key !== 'Escape' || !menu || menu.hidden) return;
       if (document.querySelector('.modal-auth:not([hidden]), .modal-bloqueo:not([hidden])')) return;
-      cerrarMenu(boton, menu);
-      if (boton) boton.focus();
+      cerrarMenu(boton, menu, true);
     });
   }
 
   // auth.js avisa de los cambios de sesión; el botón se actualiza aquí.
   alCambiarSesion(actualizarBotonCuenta);
-
-  // Al cruzar el corte 480 cambia la etiqueta accesible ("Cuenta" ↔ "Entrar")
-  // y el CSS muestra u oculta el nombre del menú. Se usa la misma constante que
-  // `soloIcono()` para que CSS y JS no puedan desfasarse.
-  const mqSoloIcono = window.matchMedia(CONSULTA_SOLO_ICONO);
-  mqSoloIcono.addEventListener('change', actualizarBotonCuenta);
 
   actualizarBotonCuenta();
 }

@@ -151,8 +151,10 @@ Escala de z-index: globo 0 · interfaz, hoja y dock 10 · menú y popover de vol
 - El contenedor de la barra tiene `pointer-events: none` y cada control `pointer-events: auto` (el globo se arrastra por los huecos).
 
 ### 5.2 Menú de cuenta
-- Con sesión: ítems "{nombre}" (encabezado con ícono de escudo si es admin), "Mis favoritos", "Bloqueos" (**solo admin**), "Salir".
+- Con sesión: encabezado con el nombre (con ícono de escudo si es admin), "Mis favoritos" (corazón), "Bloqueos" (**solo admin**; escudo) y "Salir" (flecha de salida). Los ítems llevan íconos de 20 px en `currentColor` y conservan el texto como nombre accesible.
+- Encabezado: fila de 44 px con separador de 1 px (`borde-decorativo`); nombre 14/20 en peso 700, con elipsis si es largo y sin ensanchar el menú. No es un ítem del menú: sin `role="menuitem"`, fuera del orden de tabulación y de las flechas; el menú toma su nombre accesible de ese texto con `aria-labelledby`. El escudo es decorativo (`aria-hidden`) y el estado de administrador se anuncia además en texto solo para lectores de pantalla, para no depender del icono.
 - Sin sesión: el clic en el botón abre directamente el modal de entrar (**diferencia intencional** con la variante "sin sesión" de las capturas, que añadiría un clic sin necesidad).
+- Ancho: 224 px en escritorio y ancho útil −24 px en móvil (<768); ítems de 44 px de alto.
 - Se cierra con Escape y clic fuera; devuelve el foco al botón. `aria-haspopup="menu"`, `aria-expanded`.
 
 ### 5.3 Panel (escritorio) y hoja (móvil)

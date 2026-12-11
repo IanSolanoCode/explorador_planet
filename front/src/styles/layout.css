@@ -173,27 +173,32 @@ html[data-theme="light"] .icono-luna {
 
 .btn-icono:hover { filter: brightness(1.12); }
 
+/* Cuenta: solo icono en todos los anchos (§5.1), 44×44 circular e icono de 20
+   como el resto de controles flotantes. El nombre vive en el menú. */
 .btn-cuenta {
   display: inline-flex;
   align-items: center;
-  gap: var(--esp-2);
+  justify-content: center;
+  width: 44px;
   height: 44px;
-  padding: 0 var(--esp-3);
+  padding: 0;
   background: var(--superficie-baja);
   background: color-mix(in srgb, var(--superficie-baja) 92%, transparent);
   border: 1px solid var(--borde-control);
-  border-radius: var(--radio-s);
+  border-radius: 50%;
   color: var(--texto);
-  font-size: var(--fs-14);
 }
+
+.btn-cuenta svg { width: 20px; height: 20px; }
 
 .btn-cuenta:hover { filter: brightness(1.12); }
 
-.cuenta-nombre {
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Cuenta marcada (§5.1): menú abierto o vista "Bloqueos" abierta. */
+.btn-cuenta[aria-expanded="true"],
+.btn-cuenta.activo {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--acento-texto);
 }
 
 /* Favoritos activo: relleno acento (no solo color). */

@@ -238,7 +238,8 @@
   top: calc(100% + var(--esp-1));
   left: 0;
   z-index: var(--z-menu);
-  min-width: 160px;
+  /* §3.4: 224 px en escritorio; en móvil ocupa el ancho útil menos 24 px. */
+  width: 224px;
   padding: var(--esp-1);
   background: var(--superficie);
   border: 1px solid var(--borde-decorativo);
@@ -248,40 +249,74 @@
   flex-direction: column;
 }
 
-/* Nombre del usuario dentro del menú. Solo se pinta cuando el botón es icono
-   (<480 px); desde 480 el nombre ya está en el botón y no se duplica. Se usa
-   el mismo corte exacto que `.cuenta-nombre` (`width < 480px`). */
-.cuenta-menu-nombre {
-  display: none;
-  padding: var(--esp-2) var(--esp-3);
-  margin-bottom: var(--esp-1);
+/* Encabezado informativo del menú (nombre y, si toca, escudo). No es un ítem:
+   no lleva role de menuitem, no es enfocable y no entra en la navegación. El
+   nombre accesible del menú sale de este texto (`aria-labelledby`). */
+.cuenta-menu-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: 44px;
+  margin: 0 0 var(--esp-1);
+  padding: 0 var(--esp-3);
   border-bottom: 1px solid var(--borde-decorativo);
-  color: var(--texto-2);
+  color: var(--texto);
   font-size: var(--fs-14);
-  font-weight: var(--fw-600);
-  /* Un nombre largo envuelve dentro del menú en vez de ensancharlo. */
-  overflow-wrap: anywhere;
+  font-weight: var(--fw-700);
 }
 
-/* Móvil: el menú se ancla a la barra (no al botón) y ocupa el ancho útil,
-   respetando safe-area. Con scroll interno si el nombre o el alto no caben.
-   `position: static` va aquí (no en layout.css) porque `.cuenta` se declara
-   `relative` en este archivo y el orden de importación haría perder la regla.
-   La barra es `position: relative` (layout.css) y actúa de containing block. */
-@media (width < 480px) {
+/* El nombre largo termina en elipsis sin ensanchar el menú. */
+.cuenta-menu-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Escudo del encabezado: decorativo y en acento-icono; solo con `es-admin`. */
+.cuenta-menu-escudo {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--acento-icono);
+}
+
+body:not(.es-admin) .cuenta-menu-escudo {
+  display: none;
+}
+
+/* Texto solo para lectores de pantalla (p. ej., el estado "administrador"). */
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* El estado de administrador no depende solo del icono. */
+body:not(.es-admin) .cuenta-menu-admin {
+  display: none;
+}
+
+/* Móvil (<768): el menú se ancla a la barra (no al botón) y ocupa el ancho
+   útil menos 24 px (12 por lado), respetando la safe-area. Con scroll interno
+   si el nombre o el alto no caben. `position: static` va aquí (no en
+   layout.css) porque `.cuenta` se declara `relative` en este archivo y el
+   orden de importación haría perder la regla. La barra es `position: relative`
+   (layout.css) y actúa de containing block. */
+@media (width < 768px) {
   .cuenta {
     position: static;
-  }
-
-  .cuenta-menu-nombre {
-    display: block;
   }
 
   .cuenta-menu {
     left: max(var(--esp-3), env(safe-area-inset-left, 0px));
     right: max(var(--esp-3), env(safe-area-inset-right, 0px));
-    min-width: 0;
-    max-width: none;
+    width: auto;
     /* 130px cubre la barra en dos filas (la peor caja) más un margen. */
     max-height: calc(100dvh - 130px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
@@ -292,12 +327,18 @@
 .cuenta-item {
   display: flex;
   align-items: center;
+  gap: var(--esp-2);
   min-height: 44px;
   padding: 0 var(--esp-3);
   border-radius: var(--radio-s);
   color: var(--texto);
   font-size: var(--fs-14);
   text-align: left;
+}
+
+/* Los iconos heredan el color del texto del ítem (sin tokens nuevos). */
+.cuenta-item svg {
+  flex: 0 0 auto;
 }
 
 .cuenta-item:hover {
