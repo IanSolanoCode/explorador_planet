@@ -285,7 +285,7 @@ Con `front/tools/comprobar-layout.js` y una captura (Page.captureScreenshot por 
 ## 12. Bloques de trabajo (un commit local por bloque, DETENERSE tras cada uno)
 0. Tokens y tema claro/oscuro alineados con la sección 4, con la tabla de contraste.
 1. Barra superior, botones, píldora y menú de cuenta (C5).
-2. Panel y hoja, estados vacíos, tarjetas sin corazón (C2, C6, C8).
+2. Panel y hoja, estados vacíos y tarjetas (C2, C6, C8). El corazón sigue en la tarjeta hasta el bloque 3, donde C1 lo lleva al reproductor.
 3. Reproductor: dock/hoja, corazón en el reproductor (**C1**), X, pantalla completa, volumen.
 4. Mis favoritos en dos secciones (**C3**).
 5. Bloqueos: formulario manual (**C4**) y botón "Bloquear" de la tarjeta.
