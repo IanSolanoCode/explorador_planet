@@ -4,11 +4,11 @@
 import Globe from 'globe.gl';
 import { escribirEstado, leerEstado } from './estado.js';
 import { getIso2, getName } from './paises.js';
-import { actualizarPanel, actualizarPanelTv } from './panel.js';
+import { mostrarPais, mostrarPanelVacio } from './panel.js';
 import { desactivarBotonAdmin } from './admin.js';
-import { cargarRadio } from './radio.js';
-import { cargarTv } from './tv.js';
 import { marcarVistaFavoritos } from './favoritos.js';
+import { panelBloqueosVisible } from './admin-bloqueos.js';
+import { configurarVolverPanel } from './registro.js';
 
 // Colores de país casi transparentes para dejar ver la textura de la Tierra.
 const COLOR_PAIS_BASE = 'rgba(120, 170, 255, 0.10)';
@@ -67,38 +67,42 @@ function handleCountryClick(feature) {
   desactivarBotonAdmin();
   aplicarEstilos();
 
+  // El aviso "Toca un país" acompaña solo hasta la primera elección; no se
+  // guarda en localStorage, así que vuelve a aparecer en la próxima visita.
+  const aviso = document.getElementById('aviso-pais');
+  if (aviso) aviso.hidden = true;
+
   // Vuelo suave de la cámara hacia el país seleccionado (~1 s).
   const centro = calcularCentro(feature);
   leerEstado('globe').pointOfView({ lat: centro.lat, lng: centro.lng, altitude: 1.6 }, 1000);
 
-  const iso2 = getIso2(feature.properties);
+  // La pestaña activa decide qué datos se piden (panel.js).
+  mostrarPais(feature);
+}
 
-  // La pestaña activa decide qué módulo cargar; ya no se fuerza radio.
-  if (leerEstado('modoActual') === 'tv') {
-    if (iso2) {
-      actualizarPanelTv(feature.properties, { loading: true });
-      cargarTv(iso2).then((datos) => {
-        // Descartar respuestas si cambió la pestaña o el país seleccionado.
-        if (leerEstado('modoActual') !== 'tv' || leerEstado('selectedFeature') !== feature) return;
-        actualizarPanelTv(feature.properties, datos);
-      });
-    } else {
-      // País sin código: mostrar mensaje y no llamar a API
-      actualizarPanelTv(feature.properties, null);
-    }
+// Cierre del panel/hoja (C8). Desde favoritos o bloqueos vuelve a la lista del
+// país si hay uno elegido; desde la vista del país, la X lo deselecciona y deja
+// el estado vacío. Nunca detiene el reproductor.
+function cerrarPanel() {
+  const enVistaSecundaria = leerEstado('vistaFavoritos') || panelBloqueosVisible();
+
+  marcarVistaFavoritos(false);
+  desactivarBotonAdmin();
+
+  const feature = leerEstado('selectedFeature');
+  if (!enVistaSecundaria && feature) {
+    escribirEstado('selectedFeature', null);
+    aplicarEstilos();
+    mostrarPanelVacio();
     return;
   }
 
-  if (iso2) {
-    // Cargar radio para este país
-    cargarRadio(iso2).then(datos => {
-      if (leerEstado('modoActual') !== 'radio' || leerEstado('selectedFeature') !== feature) return;
-      actualizarPanel(feature.properties, datos);
-    });
-  } else {
-    // País sin código: mostrar mensaje y no llamar a API
-    actualizarPanel(feature.properties, { sinCodigo: true });
+  if (feature) {
+    mostrarPais(feature);
+    return;
   }
+
+  mostrarPanelVacio();
 }
 
 async function initGlobe() {
@@ -133,6 +137,9 @@ async function initGlobe() {
   aplicarEstilos();
   configurarControles();
   configurarRedimensionado();
+  // La X de la hoja y las salidas de favoritos/bloqueos vuelven al panel sin
+  // importar este módulo (ver registro.js).
+  configurarVolverPanel(cerrarPanel);
   leerEstado('globe').renderer().setPixelRatio(Math.min(window.devicePixelRatio, 2));
 }
 

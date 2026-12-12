@@ -8,7 +8,9 @@ import { crearLogoEmisora } from './utils.js';
 import { mostrarAviso, peticionApi } from './api.js';
 import { reproducirEmisora } from './reproductor-radio.js';
 import { reproducirCanal } from './reproductor-tv.js';
-import { mostrarHoja, ocultarHoja } from './hoja.js';
+import { expandirHoja } from './hoja.js';
+import { volverAlPanel } from './registro.js';
+import { limpiarPanel, mostrarCabecera, mostrarNota } from './panel-ui.js';
 import { iconoCorazon } from './iconos.js';
 
 let controladorFavoritos = null;
@@ -38,10 +40,8 @@ function marcarVistaFavoritos(activa) {
 function setupFavoritos() {
   const boton = document.getElementById('btn-favoritos');
   if (boton) boton.addEventListener('click', mostrarFavoritos);
-  // Cerrar la hoja con su X también sale de la vista de favoritos; si no, el
-  // corazón seguiría marcado y el siguiente clic no volvería a abrir la lista.
-  const cerrarHoja = document.querySelector('#sidebar .hoja-cerrar');
-  if (cerrarHoja) cerrarHoja.addEventListener('click', () => marcarVistaFavoritos(false));
+  // La X de la hoja la gestiona hoja.js/globo.js: al salir de la vista, el
+  // corazón vuelve a quedar desmarcado y el siguiente clic reabre la lista.
   marcarVistaFavoritos(false);
 }
 
@@ -308,30 +308,25 @@ function renderFavoritosPanel(estado = {}) {
   if (!leerEstado('vistaFavoritos')) return;
 
   const sidebar = document.getElementById('country-info');
-  const countryName = document.getElementById('country-name');
-  const codigo = document.getElementById('country-code');
-  if (!sidebar || !countryName || !codigo) return;
+  if (!sidebar) return;
 
-  sidebar.classList.remove('hidden');
-  sidebar.querySelectorAll('.emisoras, .canales').forEach((lista) => lista.remove());
-  countryName.textContent = 'Mis favoritos';
-  mostrarHoja();
+  // La vista ocupa el panel normal: cabecera propia (sin chip) y contenido.
+  limpiarPanel();
+  mostrarCabecera('Mis favoritos');
+  expandirHoja();
 
   if (estado.sinSesion) {
-    codigo.textContent = 'Inicia sesión para ver tus favoritos.';
-    codigo.className = 'secundario';
+    mostrarNota('Inicia sesión para ver tus favoritos.');
     return;
   }
 
   if (estado.cargando) {
-    codigo.textContent = 'Cargando favoritos...';
-    codigo.className = 'conectando';
+    mostrarNota('Cargando favoritos...', 'conectando');
     return;
   }
 
   if (estado.error) {
-    codigo.textContent = 'No se pudieron cargar tus favoritos. Inténtalo de nuevo.';
-    codigo.className = 'error';
+    mostrarNota('No se pudieron cargar tus favoritos. Inténtalo de nuevo.', 'error');
     return;
   }
 
@@ -339,13 +334,11 @@ function renderFavoritosPanel(estado = {}) {
   const items = fuente.map(convertirFavoritoAItem).filter(Boolean);
 
   if (!items.length) {
-    codigo.textContent = 'Todavía no tienes favoritos.';
-    codigo.className = 'secundario';
+    mostrarNota('Todavía no tienes favoritos.');
     return;
   }
 
-  codigo.textContent = `${items.length} favorito${items.length === 1 ? '' : 's'}`;
-  codigo.className = 'iso';
+  mostrarNota(`${items.length} favorito${items.length === 1 ? '' : 's'}`);
 
   const lista = document.createElement('ul');
   lista.className = 'emisoras favoritos';
@@ -355,10 +348,9 @@ function renderFavoritosPanel(estado = {}) {
 
 function mostrarFavoritos() {
   // El corazón funciona como interruptor: si la vista ya está abierta, un
-  // segundo clic la cierra en vez de no hacer nada.
+  // segundo clic vuelve al país elegido (o al estado vacío), igual que la X.
   if (leerEstado('vistaFavoritos')) {
-    marcarVistaFavoritos(false);
-    ocultarHoja();
+    volverAlPanel();
     return;
   }
 

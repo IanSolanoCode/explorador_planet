@@ -1,10 +1,13 @@
 // Registro de callbacks entre módulos para romper dependencias circulares.
 // - radio y TV se detienen mutuamente sin importarse entre sí.
 // - auth notifica cambios de sesión; cuenta y favoritos se suscriben.
+// - globo publica el cierre del panel para que la hoja, favoritos y bloqueos
+//   vuelvan a la vista del país (o al estado vacío) sin importar globo.js.
 // Todo se registra desde funciones que llama init(), nunca al importar.
 
 const detenedores = new Map();
 const oyentesSesion = new Set();
+let volverAlPanelFn = null;
 
 export function registrarDetenedor(tipo, fn) {
   detenedores.set(tipo, fn);
@@ -21,4 +24,15 @@ export function alCambiarSesion(fn) {
 
 export function notificarCambioSesion(detalle = {}) {
   oyentesSesion.forEach((fn) => fn(detalle));
+}
+
+// globo.js registra aquí su cierre del panel en initGlobe().
+export function configurarVolverPanel(fn) {
+  volverAlPanelFn = fn;
+}
+
+// Vuelve a la vista del país seleccionado o al estado vacío. La usan la X de
+// la hoja, el segundo clic de favoritos y la salida de las vistas secundarias.
+export function volverAlPanel() {
+  if (volverAlPanelFn) volverAlPanelFn();
 }

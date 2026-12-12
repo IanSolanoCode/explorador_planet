@@ -17,6 +17,7 @@ import { setupAdmin } from './src/admin.js';
 import { abrirModalAuth } from './src/modal-auth.js';
 import { cargarVolumen } from './src/utils.js';
 import { iniciarHoja } from './src/hoja.js';
+import { mostrarPanelVacio } from './src/panel.js';
 import { instalarEscapeReproductor } from './src/reproductor-ui.js';
 import { setupTema } from './src/tema.js';
 
@@ -34,6 +35,8 @@ async function init() {
   crearReproductor();
   crearReproductorTv();
   iniciarHoja();
+  // La hoja está siempre visible (C6): arranca con el estado vacío.
+  mostrarPanelVacio();
   instalarEscapeReproductor();
   setupTema();
   setupToolbar();

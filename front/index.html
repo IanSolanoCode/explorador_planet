@@ -52,11 +52,26 @@
     </nav>
   </header>
   <div id="globe"></div>
-  <aside id="sidebar" class="hidden">
-    <div id="country-info" class="hidden">
-      <h3 id="country-name"></h3>
-      <p id="country-code"></p>
+  <!-- Aviso flotante sobre el globo (§5.3). Comparte la celda del globo, no
+       usa `position` y no intercepta gestos (`pointer-events: none`). -->
+  <div id="aviso-pais" class="aviso-pais" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <span>Toca un país</span>
+  </div>
+  <!-- La hoja/panel está siempre visible (§3.2, C6). La cabecera se oculta en
+       el estado vacío; el contenido con scroll vive en #country-info. -->
+  <aside id="sidebar" aria-label="Panel del país">
+    <button class="hoja-asa" type="button" aria-expanded="true" aria-label="Plegar panel"></button>
+    <div id="panel-cabecera" class="panel-cabecera" hidden>
+      <div class="panel-titulo">
+        <h3 id="country-name"></h3>
+        <p id="country-code" class="chip-pais" hidden></p>
+      </div>
+      <button class="hoja-cerrar" type="button" aria-label="Cerrar panel">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      </button>
     </div>
+    <div id="country-info"></div>
   </aside>
   <script type="module" src="/main.js"></script>
 </body>

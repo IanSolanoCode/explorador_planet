@@ -411,11 +411,8 @@ function setupAdmin() {
   document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
     btn.addEventListener('click', desactivarBotonAdmin);
   });
-  // La vista también se abandona al cerrar la hoja; al elegir un país lo hace
-  // `handleCountryClick` (globo.js) para no perder el acento por un clic en el
-  // océano que no cambia el panel.
-  const cerrarHoja = document.querySelector('#sidebar .hoja-cerrar');
-  if (cerrarHoja) cerrarHoja.addEventListener('click', desactivarBotonAdmin);
+  // La X de la hoja también abandona la vista: lo hace globo.js desde
+  // `cerrarPanel()` (registro.js), que llama a `desactivarBotonAdmin`.
 }
 
 export { crearBotonBloquear, desactivarBotonAdmin, setupAdmin };

@@ -5,7 +5,8 @@
 import { leerEstado } from './estado.js';
 import { mostrarAviso, peticionApi } from './api.js';
 import { marcarVistaFavoritos } from './favoritos.js';
-import { mostrarHoja } from './hoja.js';
+import { expandirHoja } from './hoja.js';
+import { limpiarPanel, mostrarCabecera, mostrarNota } from './panel-ui.js';
 
 let controladorBloqueos = null;
 let generacionBloqueos = 0;
@@ -82,59 +83,48 @@ function crearFilaBloqueo(bloqueo) {
 function actualizarContadorBloqueos() {
   if (!panelBloqueosVisible()) return;
   const sidebar = document.getElementById('country-info');
-  const codigo = document.getElementById('country-code');
-  if (!sidebar || !codigo) return;
+  if (!sidebar) return;
 
   const restantes = sidebar.querySelectorAll('.bloqueos .bloqueo-item').length;
-  if (!restantes) {
-    codigo.textContent = 'No hay contenido bloqueado.';
-    codigo.className = 'secundario';
-    return;
-  }
-  codigo.textContent = `${restantes} bloqueo${restantes === 1 ? '' : 's'}`;
-  codigo.className = 'iso';
+  const texto = restantes
+    ? `${restantes} bloqueo${restantes === 1 ? '' : 's'}`
+    : 'No hay contenido bloqueado.';
+
+  const nota = sidebar.querySelector('.panel-nota');
+  if (nota) nota.textContent = texto;
+  else mostrarNota(texto);
 }
 
 function renderBloqueosPanel(estado = {}) {
   const sidebar = document.getElementById('country-info');
-  const countryName = document.getElementById('country-name');
-  const codigo = document.getElementById('country-code');
-  if (!sidebar || !countryName || !codigo) return;
+  if (!sidebar) return;
 
-  sidebar.classList.remove('hidden');
-  // La lista lleva la clase `emisoras` para que panel.js y favoritos.js la
-  // limpien al pintar otra vista.
-  sidebar.querySelectorAll('.emisoras, .canales').forEach((lista) => lista.remove());
-  countryName.textContent = 'Bloqueos';
-  mostrarHoja();
+  limpiarPanel();
+  mostrarCabecera('Bloqueos');
+  expandirHoja();
 
   if (estado.sinPermiso) {
-    codigo.textContent = 'No tienes permisos de administrador';
-    codigo.className = 'error';
+    mostrarNota('No tienes permisos de administrador', 'error');
     return;
   }
 
   if (estado.cargando) {
-    codigo.textContent = 'Cargando bloqueos...';
-    codigo.className = 'conectando';
+    mostrarNota('Cargando bloqueos...', 'conectando');
     return;
   }
 
   if (estado.error) {
-    codigo.textContent = 'No se pudieron cargar los bloqueos. Inténtalo de nuevo.';
-    codigo.className = 'error';
+    mostrarNota('No se pudieron cargar los bloqueos. Inténtalo de nuevo.', 'error');
     return;
   }
 
   const lista = Array.isArray(estado.lista) ? estado.lista : [];
   if (!lista.length) {
-    codigo.textContent = 'No hay contenido bloqueado.';
-    codigo.className = 'secundario';
+    mostrarNota('No hay contenido bloqueado.');
     return;
   }
 
-  codigo.textContent = `${lista.length} bloqueo${lista.length === 1 ? '' : 's'}`;
-  codigo.className = 'iso';
+  mostrarNota(`${lista.length} bloqueo${lista.length === 1 ? '' : 's'}`);
 
   const ul = document.createElement('ul');
   ul.className = 'emisoras bloqueos';

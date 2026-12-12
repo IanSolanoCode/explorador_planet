@@ -4,44 +4,157 @@
    ========================================================================== */
 
 /* --- Contenido del panel/hoja --- */
+/* #country-info es la única zona con scroll (§3.2): la cabecera y el asa no se
+   desplazan. `min-height: 0` permite que la hoja ceda altura antes que el globo
+   y que la lista se desplace dentro de su máximo (45dvh). */
 #country-info {
   display: flex;
   flex-direction: column;
   gap: var(--esp-3);
-  padding: var(--esp-2) 0;
+  grid-area: contenido;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--esp-3) var(--esp-3);
 }
 
-/* El contenido arranca oculto; se muestra al pintar país/favoritos/bloqueos. */
-#country-info.hidden {
-  display: none;
+/* Cabecera de vista: título (con chip) + X de 44. `display: contents` deja que
+   título y X ocupen filas distintas de la cuadrícula del panel (mobile: X en la
+   fila del asa; escritorio: X en la fila del título). Ocultarla con `hidden`
+   quita también la X, como en el estado vacío de las capturas 01. */
+.panel-cabecera {
+  display: contents;
+}
+
+.panel-titulo {
+  grid-area: titulo;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-1) var(--esp-2);
+  min-width: 0;
+  padding: 0 var(--esp-4) var(--esp-3);
 }
 
 #country-name {
   margin: 0;
-  /* Reserva el hueco de la X del panel (44 px + 8 px) para que el título
-     envuelva antes de quedar debajo del botón. */
-  padding-right: 52px;
-  font-size: var(--fs-20);
+  font-size: var(--fs-22);
+  line-height: var(--lh-28);
   font-weight: var(--fw-700);
   overflow-wrap: anywhere;
 }
 
-#country-code {
+/* Chip del código ISO: fondo superficie-alta y texto de chip (§4). En móvil va
+   al lado del título; en escritorio, debajo (media query de más abajo). */
+.chip-pais {
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: 1.4;
+  padding: 2px var(--esp-2);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-decorativo);
+  border-radius: var(--radio-pildora);
+  color: var(--chip-texto);
+  font-size: var(--fs-12);
+  line-height: var(--lh-16);
+  font-weight: var(--fw-700);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
-#country-code.iso,
-#country-code.secundario {
+/* La X del panel/hoja: 44×44. En móvil va en la fila del asa (a la derecha);
+   en escritorio, en la fila del título. */
+.hoja-cerrar {
+  grid-area: asa;
+  z-index: 1;
+  align-self: center;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: var(--esp-2);
+  border-radius: var(--radio-s);
   color: var(--texto-2);
 }
 
-#country-code.error {
+.hoja-cerrar:hover {
+  color: var(--texto);
+}
+
+/* --- Estados del panel (§5.3) --- */
+.panel-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  flex: 1 1 auto;
+  min-height: 0;
+  text-align: center;
+}
+
+.panel-estado__icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radio-pildora);
+  background: var(--superficie-alta);
+  color: var(--acento-icono);
+}
+
+.panel-estado__icono svg {
+  width: 24px;
+  height: 24px;
+}
+
+.panel-estado__titulo {
+  font-size: var(--fs-16);
+  line-height: var(--lh-22);
+  font-weight: var(--fw-700);
+  color: var(--texto);
+  overflow-wrap: anywhere;
+}
+
+/* El estado vacío usa el título de 22/28 (§4). */
+.panel-estado--vacio .panel-estado__titulo {
+  font-size: var(--fs-22);
+  line-height: var(--lh-28);
+}
+
+.panel-estado__texto {
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  color: var(--texto-2);
+}
+
+.panel-estado--error .panel-estado__titulo {
   color: var(--error-texto);
 }
 
-#country-code.conectando {
+/* URL intentada del error de TV: identificador técnico legible, no un enlace. */
+.panel-estado__url {
+  font-family: var(--fuente-mono);
+  font-size: var(--fs-12);
+  line-height: var(--lh-16);
+  color: var(--placeholder);
+  overflow-wrap: anywhere;
+}
+
+/* Nota breve de favoritos/bloqueos (esas vistas llegan en bloques posteriores). */
+.panel-nota {
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+}
+
+.panel-nota.error {
+  color: var(--error-texto);
+}
+
+.panel-nota.conectando {
   color: var(--placeholder);
 }
 
@@ -312,4 +425,34 @@
   background: var(--fondo);
   border: 1px solid var(--borde-decorativo);
   opacity: 0.6;
+}
+
+/* --- Escritorio (≥768 px): cabecera con más aire, título 28 y chip debajo
+   del título; la X comparte la fila del título (§3.1 y §3.4). --- */
+@media (min-width: 768px) {
+  #country-info {
+    gap: var(--esp-4);
+    padding: 0 var(--esp-5) var(--esp-5);
+  }
+
+  .panel-titulo {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--esp-1);
+    /* Hueco para la X (44 + 12 de margen + 8 de separación). */
+    padding: var(--esp-5) 64px var(--esp-3) var(--esp-5);
+  }
+
+  .hoja-cerrar {
+    grid-area: titulo;
+    align-self: start;
+    margin-top: 20px;
+    margin-right: var(--esp-3);
+  }
+
+  #country-name {
+    font-size: var(--fs-28);
+    line-height: var(--lh-34);
+    font-weight: var(--fw-800);
+  }
 }

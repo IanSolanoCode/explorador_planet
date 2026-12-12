@@ -14,7 +14,9 @@ body {
   --ancho-panel: 0px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(max(200px, 30dvh), 1fr) auto auto;
+  /* §3.2: globo (mínimo 30dvh) / hoja (cede altura antes que el globo) /
+     reproductor (fila propia). La hoja limita su alto con max-height. */
+  grid-template-rows: minmax(30dvh, 1fr) minmax(0, auto) auto;
   grid-template-areas:
     "globo"
     "panel"
@@ -209,25 +211,58 @@ html[data-theme="light"] .icono-luna {
   color: var(--acento-texto);
 }
 
+/* --- Aviso "Toca un país" (§5.3) --- */
+/* Chip sobre el globo, en su misma celda de la cuadrícula (§6). No usa
+   `position` y no intercepta gestos: el planeta se sigue arrastrando. */
+.aviso-pais {
+  grid-area: globo;
+  align-self: center;
+  justify-self: center;
+  z-index: var(--z-ui);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  max-width: calc(100% - 2 * var(--esp-4));
+  padding: var(--esp-2) var(--esp-4);
+  background: var(--superficie-alta);
+  background: color-mix(in srgb, var(--superficie-alta) 94%, transparent);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio-pildora);
+  color: var(--texto);
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  font-weight: var(--fw-600);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.aviso-pais svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  color: var(--acento-icono);
+}
+
 /* --- Hoja / panel --- */
-/* La X comparte fila con el contenido (no ocupa una fila propia): así queda a
-   la altura del título y la lista empieza arriba, aunque haya pocos canales.
-   En móvil, el asa conserva su fila encima del contenido. */
+/* La hoja está siempre visible (§3.2, C6). Tres filas: asa / cabecera /
+   contenido. En móvil la X comparte la fila del asa, como en las capturas; en
+   escritorio comparte la fila del título (§3.1). Solo #country-info tiene
+   scroll, así el título y la X quedan siempre a la vista. */
 #sidebar {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-areas:
     "asa"
+    "titulo"
     "contenido";
   background: var(--superficie-baja);
   border-top: 1px solid var(--borde-decorativo);
+  border-radius: var(--radio-l) var(--radio-l) 0 0;
   max-height: 45dvh;
-  overflow-y: auto;
-  padding: var(--esp-2) var(--esp-3);
-  padding-bottom: calc(var(--esp-3) + env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-
-#sidebar.hidden { display: none; }
 
 .hoja-asa {
   grid-area: asa;
@@ -248,53 +283,9 @@ html[data-theme="light"] .icono-luna {
   opacity: 0.6;
 }
 
-.hoja-cerrar {
-  grid-area: contenido;
-  justify-self: end;
-  align-self: start;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  color: var(--texto-2);
-}
-
-.hoja-cerrar:hover { color: var(--texto); }
-
-/* Plegada: solo asa + X. La X sube a la fila del asa para que la hoja siga
-   midiendo 64 px en vez de sumar una fila de contenido vacía. */
-#sidebar.plegada .hoja-cerrar {
-  grid-area: asa;
-}
-
-#country-info { grid-area: contenido; min-width: 0; min-height: 0; }
-
-/* Plegada: solo asa + X (el título va dentro del contenido que se oculta). */
+/* Plegada: asa + cabecera (título/chip/X); el contenido se oculta sin
+   destruirse, así al expandir no hay que volver a pedir datos. */
 #sidebar.plegada #country-info { display: none; }
-
-/* --- Prioridad en móvil: TV expandida → la hoja se pliega sola. --- */
-@media (max-width: 767px) {
-  @supports selector(:has(*)) {
-    body:has(#tv-player:not([hidden]):not(.minimizado)) #sidebar:not(.hidden) {
-      max-height: 64px;
-      overflow: hidden;
-    }
-
-    /* Al plegar no basta con limitar la altura: si la hoja estaba desplazada,
-       se vería un trozo de tarjeta cortado. Se oculta el contenido y quedan
-       solo el asa y la X, que es el estado plegado previsto. */
-    body:has(#tv-player:not([hidden]):not(.minimizado)) #sidebar:not(.hidden) #country-info {
-      display: none;
-    }
-
-    /* Sin contenido, la X vuelve a la fila del asa para no quedar recortada. */
-    body:has(#tv-player:not([hidden]):not(.minimizado)) #sidebar:not(.hidden) .hoja-cerrar {
-      grid-area: asa;
-    }
-  }
-}
 
 /* --- Paisaje corto: el panel pasa a columna lateral. --- */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -311,8 +302,15 @@ html[data-theme="light"] .icono-luna {
     width: var(--ancho-panel);
     border-top: 0;
     border-left: 1px solid var(--borde-decorativo);
+    border-radius: var(--radio-l) 0 0 var(--radio-l);
     max-height: none;
   }
+
+  /* En el panel lateral no hay hoja que arrastrar. */
+  .hoja-asa { display: none; }
+  /* Sin asa, la X sube a la fila del título y el título gana aire superior. */
+  .hoja-cerrar { grid-area: titulo; align-self: start; margin-top: var(--esp-2); }
+  .panel-titulo { padding-top: var(--esp-4); padding-right: 56px; }
 }
 
 /* --- Escritorio --- */
@@ -330,19 +328,17 @@ html[data-theme="light"] .icono-luna {
       "reproductor panel";
   }
 
-  #sidebar {
-    width: var(--ancho-panel);
-    border-top: 0;
-    border-left: 1px solid var(--borde-decorativo);
-    max-height: none;
-    overflow-y: auto;
-  }
-
   /* El asa solo tiene sentido en móvil; en escritorio el panel es fijo. */
   .hoja-asa { display: none; }
   #sidebar {
-    grid-template-columns: minmax(0, 1fr);
+    width: var(--ancho-panel);
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
+      "titulo"
       "contenido";
+    border-top: 0;
+    border-left: 1px solid var(--borde-decorativo);
+    border-radius: var(--radio-l) 0 0 var(--radio-l);
+    max-height: none;
   }
 }
