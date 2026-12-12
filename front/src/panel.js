@@ -6,8 +6,9 @@
 import { leerEstado } from './estado.js';
 import { getIso2, getName, normalizarCountry } from './paises.js';
 import { crearLogoEmisora } from './utils.js';
-import { marcarEmisoraActiva, reproducirEmisora } from './reproductor-radio.js';
-import { marcarCanalActivo, reproducirCanal } from './reproductor-tv.js';
+import { crearBotonReproducir } from './boton-reproducir.js';
+import { marcarEmisoraActiva } from './reproductor-radio.js';
+import { marcarCanalActivo } from './reproductor-tv.js';
 import { crearBotonFavorito } from './favoritos.js';
 import { crearBotonBloquear } from './admin.js';
 import { expandirHoja } from './hoja.js';
@@ -86,17 +87,58 @@ function mostrarPais(feature) {
   });
 }
 
-// Tarjeta de radio: botón de reproducción + acciones. Se conserva la estructura
-// previa a las tarjetas de §5.4 (ese cambio va en el segundo commit del bloque).
+// Chip del bloque de texto: categoría (TV), etiqueta (radio) o aviso. El
+// llamador decide el texto; aquí solo se crea el nodo (sin innerHTML).
+function agregarChip(contenedor, texto, esAviso = false) {
+  const chip = document.createElement('span');
+  chip.className = esAviso ? 'chip canal-aviso' : 'chip';
+  chip.textContent = texto;
+  contenedor.appendChild(chip);
+}
+
+// Bloque de texto común de la tarjeta: nombre en una línea y chips debajo.
+function crearTexto(nombre, etiquetas = [], aviso = '') {
+  const texto = document.createElement('div');
+  texto.className = 'emisora-texto';
+
+  const spanNombre = document.createElement('span');
+  spanNombre.className = 'emisora-nombre';
+  spanNombre.textContent = nombre;
+  spanNombre.title = nombre;
+  texto.appendChild(spanNombre);
+
+  const chips = document.createElement('div');
+  chips.className = 'emisora-chips';
+  etiquetas.forEach((etiqueta) => agregarChip(chips, etiqueta));
+  if (aviso) agregarChip(chips, aviso, true);
+  if (chips.children.length) texto.appendChild(chips);
+
+  return texto;
+}
+
+// Columna de acciones de la tarjeta (§5.4): reproducir/pausar (C2) y, en este
+// bloque, el corazón (C1 lo moverá al reproductor en el bloque 3).
+function crearAcciones(item, datosBoton) {
+  const acciones = document.createElement('div');
+  acciones.className = 'emisora-acciones';
+  acciones.appendChild(crearBotonReproducir(datosBoton));
+
+  const corazon = crearBotonFavorito(item);
+  if (corazon) acciones.appendChild(corazon);
+
+  return acciones;
+}
+
+// Tarjeta de radio: [ficha 48][texto 1fr][acciones] (§5.4, §8).
 function crearTarjetaRadio(est, iso2) {
   const li = document.createElement('li');
   li.className = 'emisora';
-  li.dataset.url = est.streamUrl || est.url;
+  const url = est.streamUrl || est.url;
+  li.dataset.url = url;
 
   // Nombre recortado antes del primer " - ".
   const nombreOriginal = est.nombre;
   const nombreCorto = nombreOriginal.split(' - ')[0];
-  const url = est.streamUrl || est.url;
 
   // Datos exactos que necesita POST /favorites. El país se toma del item y, si
   // no es válido, del país que se está viendo.
@@ -109,38 +151,12 @@ function crearTarjetaRadio(est, iso2) {
     logo: est.logo || '',
   };
 
-  // Botón real: accesible por teclado y con foco visible.
-  const boton = document.createElement('button');
-  boton.type = 'button';
-  boton.className = 'emisora-boton';
-  boton.setAttribute('aria-label', `Reproducir ${nombreCorto}`);
-
-  // Logo real si viene de http(s); si no o si falla, icono SVG de radio.
-  boton.appendChild(crearLogoEmisora(est.logo, 'emisora-logo'));
-
-  const spanNombre = document.createElement('span');
-  spanNombre.className = 'emisora-nombre';
-  spanNombre.textContent = nombreCorto;
-  spanNombre.title = nombreOriginal;
-  boton.appendChild(spanNombre);
-
-  boton.addEventListener('click', () => {
-    if (url) reproducirEmisora(url, nombreCorto, est.logo);
-  });
-
-  li.appendChild(boton);
-
-  // Columna de acciones (corazón y bloqueo): todo dentro de la tarjeta.
-  const acciones = document.createElement('div');
-  acciones.className = 'emisora-acciones';
-
-  const corazon = crearBotonFavorito(item);
-  if (corazon) acciones.appendChild(corazon);
+  li.appendChild(crearLogoEmisora(est.logo, 'emisora-ficha', 'radio'));
+  li.appendChild(crearTexto(nombreCorto, est.tags || []));
+  li.appendChild(crearAcciones(item, { tipo: 'radio', url, nombre: nombreCorto, logo: est.logo }));
 
   const bloquear = crearBotonBloquear(item, li);
-  if (bloquear) acciones.appendChild(bloquear);
-
-  if (acciones.children.length) li.appendChild(acciones);
+  if (bloquear) li.appendChild(bloquear);
 
   return li;
 }
@@ -162,55 +178,19 @@ function crearTarjetaTv(canal, iso2) {
     logo: canal.logo || '',
   };
 
-  const boton = document.createElement('button');
-  boton.type = 'button';
-  boton.className = 'emisora-boton canal-boton';
-  boton.setAttribute('aria-label', `Reproducir ${canal.nombre}`);
-
-  // Logo real si es http(s); si falta o falla, icono SVG de TV.
-  boton.appendChild(crearLogoEmisora(canal.logo, 'emisora-logo canal-logo', 'tv'));
-
-  const info = document.createElement('span');
-  info.className = 'canal-info';
-
-  const spanNombre = document.createElement('span');
-  spanNombre.className = 'emisora-nombre canal-nombre';
-  spanNombre.textContent = canal.nombre;
-  info.appendChild(spanNombre);
-
   // La categoría se muestra tal cual llega de la API; su traducción es C7.
-  if (canal.categoria) {
-    const spanCategoria = document.createElement('span');
-    spanCategoria.className = 'canal-categoria';
-    spanCategoria.textContent = canal.categoria;
-    info.appendChild(spanCategoria);
-  }
-
-  boton.appendChild(info);
-
-  if (!canal.secure) {
-    const aviso = document.createElement('span');
-    aviso.className = 'canal-aviso';
-    aviso.textContent = 'Enlace no seguro';
-    boton.appendChild(aviso);
-  }
-
-  boton.addEventListener('click', () => {
-    reproducirCanal(canal.streamUrl, canal.nombre);
-  });
-
-  li.appendChild(boton);
-
-  const acciones = document.createElement('div');
-  acciones.className = 'emisora-acciones';
-
-  const corazon = crearBotonFavorito(item);
-  if (corazon) acciones.appendChild(corazon);
+  li.appendChild(crearLogoEmisora(canal.logo, 'emisora-ficha', 'tv'));
+  li.appendChild(
+    crearTexto(
+      canal.nombre,
+      canal.categoria ? [canal.categoria] : [],
+      canal.secure ? '' : 'Enlace no seguro'
+    )
+  );
+  li.appendChild(crearAcciones(item, { tipo: 'tv', url: canal.streamUrl, nombre: canal.nombre }));
 
   const bloquear = crearBotonBloquear(item, li);
-  if (bloquear) acciones.appendChild(bloquear);
-
-  if (acciones.children.length) li.appendChild(acciones);
+  if (bloquear) li.appendChild(bloquear);
 
   return li;
 }

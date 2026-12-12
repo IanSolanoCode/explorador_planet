@@ -6,8 +6,7 @@ import { escribirEstado, leerEstado, mapaFavoritos } from './estado.js';
 import { normalizarCountry, paisSeleccionadoIso2 } from './paises.js';
 import { crearLogoEmisora } from './utils.js';
 import { mostrarAviso, peticionApi } from './api.js';
-import { reproducirEmisora } from './reproductor-radio.js';
-import { reproducirCanal } from './reproductor-tv.js';
+import { crearBotonReproducir } from './boton-reproducir.js';
 import { expandirHoja } from './hoja.js';
 import { volverAlPanel } from './registro.js';
 import { limpiarPanel, mostrarCabecera, mostrarNota } from './panel-ui.js';
@@ -244,59 +243,55 @@ async function alternarFavorito(item, boton) {
   }
 }
 
+// Tarjeta de favorito con la estructura de §5.4: ficha, texto con chip de tipo
+// y acciones. El botón "Quitar" con texto es C3 (bloque 4); aquí se conserva el
+// corazón, que C1 moverá al reproductor en el bloque 3.
 function crearTarjetaFavorito(item) {
   const li = document.createElement('li');
-  li.className = 'emisora favorito-item';
+  li.className = item.type === 'tv' ? 'emisora canal favorito-item' : 'emisora favorito-item';
   li.dataset.url = item.streamUrl;
 
-  const boton = document.createElement('button');
-  boton.type = 'button';
-  boton.className = 'emisora-boton';
-  boton.setAttribute('aria-label', `Reproducir ${item.name}`);
+  li.appendChild(crearLogoEmisora(item.logo, 'emisora-ficha', item.type === 'tv' ? 'tv' : 'radio'));
 
-  if (!item.streamUrl) {
-    boton.disabled = true;
-    boton.title = 'Este favorito no tiene una URL de reproducción';
-  }
-
-  const tipoLogo = item.type === 'tv' ? 'tv' : 'radio';
-  boton.appendChild(crearLogoEmisora(item.logo, 'emisora-logo', tipoLogo));
-
-  const info = document.createElement('span');
-  info.className = 'favorito-info';
+  const texto = document.createElement('div');
+  texto.className = 'emisora-texto';
 
   const nombre = document.createElement('span');
   nombre.className = 'emisora-nombre';
   nombre.textContent = item.name;
   nombre.title = item.name;
-  info.appendChild(nombre);
+  texto.appendChild(nombre);
 
+  const chips = document.createElement('div');
+  chips.className = 'emisora-chips';
   const tipo = document.createElement('span');
-  tipo.className = 'favorito-tipo';
+  tipo.className = 'chip';
   const etiquetaTipo = item.type === 'tv' ? 'TV' : 'Radio';
   tipo.textContent = item.country ? `${etiquetaTipo} · ${item.country}` : etiquetaTipo;
-  info.appendChild(tipo);
+  chips.appendChild(tipo);
+  texto.appendChild(chips);
 
-  boton.appendChild(info);
+  li.appendChild(texto);
 
-  boton.addEventListener('click', () => {
-    if (!item.streamUrl) return;
-    if (item.type === 'tv') {
-      reproducirCanal(item.streamUrl, item.name);
-    } else {
-      reproducirEmisora(item.streamUrl, item.name, item.logo);
-    }
-  });
-
-  li.appendChild(boton);
-
-  // El corazón vive en una columna de acciones propia (mismo patrón que las
-  // tarjetas de radio/TV), para que nada flote sobre el contenido.
   const acciones = document.createElement('div');
   acciones.className = 'emisora-acciones';
+
+  const boton = crearBotonReproducir({
+    tipo: item.type,
+    url: item.streamUrl,
+    nombre: item.name,
+    logo: item.logo,
+  });
+  if (!item.streamUrl) {
+    boton.disabled = true;
+    boton.title = 'Este favorito no tiene una URL de reproducción';
+  }
+  acciones.appendChild(boton);
+
   const corazon = crearBotonFavorito(item);
   if (corazon) acciones.appendChild(corazon);
-  if (acciones.children.length) li.appendChild(acciones);
+
+  li.appendChild(acciones);
 
   return li;
 }

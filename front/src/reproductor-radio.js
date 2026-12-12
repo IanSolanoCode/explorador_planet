@@ -139,14 +139,29 @@ function cerrarVolumen() {
   if (reproductorEls) reproductorEls.controlVolumen.cerrar();
 }
 
+// Pinta el botón de reproducción de una tarjeta (§5.4, C2): la tarjeta que
+// suena muestra pausa (o play si está en pausa) y la etiqueta accesible acorde.
+// El borde acento de la tarjeta lo controla la clase `.activa`, no este botón.
+function pintarBotonTarjeta(boton, activa) {
+  if (!boton) return;
+  const pausada = !audioActual || audioActual.paused;
+  const nombre = boton.dataset.nombre || 'contenido';
+  boton.textContent = '';
+  boton.appendChild(activa && !pausada ? iconoPausa(20) : iconoPlay(20));
+  boton.setAttribute('aria-current', activa ? 'true' : 'false');
+  boton.setAttribute('aria-label', activa
+    ? `${pausada ? 'Reanudar' : 'Pausar'} ${nombre}`
+    : `Reproducir ${nombre}`);
+}
+
 // Marca en la lista la emisora que está sonando (por URL del stream).
-// Se limita a la lista de radio: la de TV reutiliza clases de tarjeta.
+// Recorre radio (panel y favoritos) y deja que la TV marque sus propias fichas.
 function marcarEmisoraActiva() {
-  document.querySelectorAll('.emisoras:not(.canales):not(.favoritos) .emisora').forEach((li) => {
+  document.querySelectorAll('.emisoras .emisora').forEach((li) => {
+    if (li.classList.contains('canal')) return; // La TV tiene su marcador.
     const activa = !!(emisoraActual && li.dataset.url === emisoraActual.url);
     li.classList.toggle('activa', activa);
-    const boton = li.querySelector('.emisora-boton');
-    if (boton) boton.setAttribute('aria-current', activa ? 'true' : 'false');
+    pintarBotonTarjeta(li.querySelector('.btn-reproducir'), activa);
   });
 }
 
@@ -223,8 +238,14 @@ function reproducirEmisora(streamUrl, nombre, logo) {
     actualizarBotonPausa();
   });
 
-  audio.addEventListener('play', actualizarBotonPausa);
-  audio.addEventListener('pause', actualizarBotonPausa);
+  audio.addEventListener('play', () => {
+    actualizarBotonPausa();
+    marcarEmisoraActiva();
+  });
+  audio.addEventListener('pause', () => {
+    actualizarBotonPausa();
+    marcarEmisoraActiva();
+  });
 
   audio.src = streamUrl;
   document.body.appendChild(audio);
@@ -298,6 +319,7 @@ export {
   reproducirEmisora,
   detenerAudio,
   marcarEmisoraActiva,
+  alternarPausa,
   ajustarVolumenAudio,
   urlRadioSonando,
 };

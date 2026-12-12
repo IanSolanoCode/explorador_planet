@@ -61,13 +61,27 @@ function cerrarVolumenTv() {
   if (reproductorTvEls) reproductorTvEls.controlVolumen.cerrar();
 }
 
-// Marca en la lista el canal que está sonando (por URL del stream).
+// Pinta el botón de reproducción de una tarjeta de TV (§5.4, C2): la tarjeta
+// que se está reproduciendo muestra pausa (o play si está en pausa).
+function pintarBotonTarjeta(boton, activo) {
+  if (!boton) return;
+  const pausado = !videoActual || videoActual.paused;
+  const nombre = boton.dataset.nombre || 'contenido';
+  boton.textContent = '';
+  boton.appendChild(activo && !pausado ? iconoPausa(20) : iconoPlay(20));
+  boton.setAttribute('aria-current', activo ? 'true' : 'false');
+  boton.setAttribute('aria-label', activo
+    ? `${pausado ? 'Reanudar' : 'Pausar'} ${nombre}`
+    : `Reproducir ${nombre}`);
+}
+
+// Marca en la lista el canal que está sonando (por URL del stream). Incluye
+// las tarjetas de TV de "Mis favoritos", que comparten la clase `.canal`.
 function marcarCanalActivo() {
-  document.querySelectorAll('.canales .canal').forEach((li) => {
+  document.querySelectorAll('.emisoras .emisora.canal').forEach((li) => {
     const activo = !!(canalActual && li.dataset.url === canalActual.url);
     li.classList.toggle('activa', activo);
-    const boton = li.querySelector('.canal-boton');
-    if (boton) boton.setAttribute('aria-current', activo ? 'true' : 'false');
+    pintarBotonTarjeta(li.querySelector('.btn-reproducir'), activo);
   });
 }
 
@@ -532,10 +546,12 @@ async function reproducirCanal(streamUrl, nombre) {
 
   video.addEventListener('play', () => {
     actualizarBotonPausaTv();
+    marcarCanalActivo();
     programarOcultadoControles();
   });
   video.addEventListener('pause', () => {
     actualizarBotonPausaTv();
+    marcarCanalActivo();
     // En pausa los controles quedan siempre visibles.
     limpiarTemporizadorControles();
     if (reproductorTvEls) reproductorTvEls.contenedor.classList.remove('controles-ocultos');
@@ -598,4 +614,4 @@ function urlTvSonando() {
 }
 
 // Se registra dentro de crearReproductorTv(), que llama init().
-export { crearReproductorTv, reproducirCanal, detenerTv, marcarCanalActivo, urlTvSonando };
+export { crearReproductorTv, reproducirCanal, detenerTv, marcarCanalActivo, alternarPausaTv, urlTvSonando };
