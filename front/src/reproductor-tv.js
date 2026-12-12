@@ -12,7 +12,7 @@ import {
   alternarMinimizado,
 } from './reproductor-ui.js';
 import { crearControlVolumen } from './control-volumen.js';
-import { iconoPausa, iconoPlay, iconoDetener, iconoPantallaCompleta } from './iconos.js';
+import { iconoPausa, iconoPlay, iconoPantallaCompleta, iconoLogo } from './iconos.js';
 
 // TV: estado independiente del reproductor de radio.
 let videoActual = null;
@@ -296,6 +296,24 @@ function crearReproductorTv() {
   const pantalla = document.createElement('div');
   pantalla.className = 'tv-pantalla';
 
+  // Placeholder "En vivo" mientras conecta (§5.5). Es decorativo: el estado
+  // real se anuncia por `.reproductor-estado` (aria-live). Se oculta al
+  // reproducir y en minimizado.
+  const placeholder = document.createElement('div');
+  placeholder.className = 'tv-placeholder';
+  placeholder.setAttribute('aria-hidden', 'true');
+  const iconoPlaceholder = iconoLogo('tv', 24);
+  const textoPlaceholder = document.createElement('span');
+  textoPlaceholder.textContent = 'En vivo';
+  placeholder.appendChild(iconoPlaceholder);
+  placeholder.appendChild(textoPlaceholder);
+
+  // Media: el bloque del vídeo (16:9) o, en su caso, el placeholder.
+  const media = document.createElement('div');
+  media.className = 'reproductor-media';
+  media.appendChild(pantalla);
+  pantalla.appendChild(placeholder);
+
   const info = document.createElement('div');
   info.className = 'reproductor-info';
 
@@ -306,6 +324,7 @@ function crearReproductorTv() {
   estado.className = 'reproductor-estado';
   estado.setAttribute('aria-live', 'polite');
 
+  // Controles de reproducción (corazón, en C1, + pausa + volumen).
   const controles = document.createElement('div');
   controles.className = 'reproductor-controles';
 
@@ -345,35 +364,33 @@ function crearReproductorTv() {
   // Sin ninguna vía de pantalla completa (algunos navegadores), no se ofrece.
   if (!soportaPantallaCompleta()) btnPantalla.hidden = true;
 
-  const btnDetener = document.createElement('button');
-  btnDetener.type = 'button';
-  btnDetener.className = 'btn-control btn-detener reproductor-detener';
-  btnDetener.setAttribute('aria-label', 'Detener');
-  btnDetener.title = 'Detener';
-  btnDetener.appendChild(iconoDetener(20));
-  btnDetener.addEventListener('click', detenerTv);
-
   // Minimizar y cerrar: comparten la preferencia minimizada con la radio.
   const btnMinimizar = crearBotonMinimizar(() => alternarMinimizado(contenedor, btnMinimizar));
   const btnCerrar = crearBotonCerrar(detenerTv);
+
+  // Acciones del dock, a la derecha (§5.5). La X ya cierra, así que no hay
+  // botón "Detener" separado.
+  const acciones = document.createElement('div');
+  acciones.className = 'reproductor-acciones';
+  acciones.appendChild(btnPantalla);
+  acciones.appendChild(btnMinimizar);
+  acciones.appendChild(btnCerrar);
+
+  // En el dock ancho (≥1024) el CSS disuelve la barra (`display: contents`)
+  // para entrar en la rejilla horizontal de §5.5; en móvil es una fila flex.
+  const barra = document.createElement('div');
+  barra.className = 'reproductor-barra';
+  barra.appendChild(controles);
+  barra.appendChild(acciones);
 
   info.appendChild(nombre);
   info.appendChild(estado);
   controles.appendChild(btnPausa);
   controles.appendChild(controlVolumen.envoltorio);
-  controles.appendChild(btnPantalla);
-  controles.appendChild(btnDetener);
-  controles.appendChild(btnMinimizar);
-  // Marco del vídeo: agrupa la pantalla y la X para que esta quede anclada a
-  // la esquina real del vídeo, no a la del dock (que puede ser más ancho).
-  const marco = document.createElement('div');
-  marco.className = 'tv-marco';
-  marco.appendChild(pantalla);
-  marco.appendChild(btnCerrar);
 
-  contenedor.appendChild(marco);
+  contenedor.appendChild(media);
   contenedor.appendChild(info);
-  contenedor.appendChild(controles);
+  contenedor.appendChild(barra);
   document.body.appendChild(contenedor);
 
   // Con la miniatura (minimizado), un toque fuera de los botones expande.
@@ -399,7 +416,7 @@ function crearReproductorTv() {
   });
   contenedor.addEventListener('pointerdown', (evento) => {
     if (!pantallaCompletaActiva(contenedor)) return;
-    if (evento.target.closest('.reproductor-controles, .reproductor-cerrar')) {
+    if (evento.target.closest('.reproductor-barra')) {
       mostrarControlesPantallaCompleta();
     }
   });
@@ -416,13 +433,14 @@ function crearReproductorTv() {
 
   reproductorTvEls = {
     contenedor,
+    media,
     pantalla,
+    placeholder,
     nombre,
     estado,
     btnPausa,
     controlVolumen,
     btnPantalla,
-    btnDetener,
     btnMinimizar,
     btnCerrar,
   };

@@ -5,7 +5,8 @@ import { escribirEstado, leerEstado } from './estado.js';
 import { detenerRegistrado } from './registro.js';
 import { iconoCerrar, iconoMinimizar } from './iconos.js';
 
-// Botón X que cierra el reproductor. Se coloca como overlay en una esquina.
+// Botón X que cierra el reproductor. Vive en la fila de acciones; en pantalla
+// completa el CSS lo saca a la esquina superior derecha.
 export function crearBotonCerrar(alCerrar) {
   const boton = document.createElement('button');
   boton.type = 'button';

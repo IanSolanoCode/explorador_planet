@@ -287,32 +287,6 @@ html[data-theme="light"] .icono-luna {
    destruirse, así al expandir no hay que volver a pedir datos. */
 #sidebar.plegada #country-info { display: none; }
 
-/* --- Paisaje corto: el panel pasa a columna lateral. --- */
-@media (orientation: landscape) and (max-height: 500px) {
-  body {
-    --ancho-panel: 320px;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: minmax(max(120px, 20dvh), 1fr) auto;
-    grid-template-areas:
-      "globo panel"
-      "reproductor panel";
-  }
-
-  #sidebar {
-    width: var(--ancho-panel);
-    border-top: 0;
-    border-left: 1px solid var(--borde-decorativo);
-    border-radius: var(--radio-l) 0 0 var(--radio-l);
-    max-height: none;
-  }
-
-  /* En el panel lateral no hay hoja que arrastrar. */
-  .hoja-asa { display: none; }
-  /* Sin asa, la X sube a la fila del título y el título gana aire superior. */
-  .hoja-cerrar { grid-area: titulo; align-self: start; margin-top: var(--esp-2); }
-  .panel-titulo { padding-top: var(--esp-4); padding-right: 56px; }
-}
-
 /* --- Escritorio --- */
 @media (min-width: 768px) {
   /* La barra NO usa una cuadrícula de 3 columnas centrada: al ocupar solo la
@@ -322,10 +296,10 @@ html[data-theme="light"] .icono-luna {
   body {
     --ancho-panel: 380px;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "globo panel"
-      "reproductor panel";
+    /* El dock ya no ocupa fila propia: se superpone al globo (§3.1), así el
+       planeta usa toda la altura de la columna. */
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "globo panel";
   }
 
   /* El asa solo tiene sentido en móvil; en escritorio el panel es fijo. */
@@ -340,5 +314,52 @@ html[data-theme="light"] .icono-luna {
     border-left: 1px solid var(--borde-decorativo);
     border-radius: var(--radio-l) 0 0 var(--radio-l);
     max-height: none;
+  }
+}
+
+/* --- Paisaje corto: el panel pasa a columna lateral. ---
+   Va DESPUÉS de escritorio para que 320 px gane al valor de 380 en anchos
+   ≥768 (§3.1). El dock también se superpone al globo. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body {
+    --ancho-panel: 320px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "globo panel";
+  }
+
+  #sidebar {
+    width: var(--ancho-panel);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "titulo"
+      "contenido";
+    border-top: 0;
+    border-left: 1px solid var(--borde-decorativo);
+    border-radius: var(--radio-l) 0 0 var(--radio-l);
+    max-height: none;
+  }
+
+  /* En el panel lateral no hay hoja que arrastrar. */
+  .hoja-asa { display: none; }
+  /* Sin asa, la X sube a la fila del título y el título gana aire superior. */
+  .hoja-cerrar { grid-area: titulo; align-self: start; margin-top: var(--esp-2); }
+  .panel-titulo { padding-top: var(--esp-4); padding-right: 56px; }
+}
+
+/* --- Dock sobre el globo (escritorio y apaisado corto) ---
+   Al compartir la celda `globo` con la barra, el aviso y el planeta, no crea
+   filas ni roba altura; se ancla abajo con margen de 16 (§3.1, §3.4). */
+@media (min-width: 768px), (orientation: landscape) and (max-height: 500px) {
+  #radio-player,
+  #tv-player {
+    grid-area: globo;
+    align-self: end;
+    justify-self: stretch;
+    margin: var(--esp-4);
+    margin-bottom: calc(var(--esp-4) + env(safe-area-inset-bottom, 0px));
+    z-index: var(--z-ui);
+    border: 1px solid var(--rep-borde);
+    border-radius: var(--radio-l);
   }
 }

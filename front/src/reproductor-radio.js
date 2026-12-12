@@ -12,7 +12,7 @@ import {
   alternarMinimizado,
 } from './reproductor-ui.js';
 import { crearControlVolumen } from './control-volumen.js';
-import { iconoPausa, iconoPlay, iconoDetener } from './iconos.js';
+import { iconoPausa, iconoPlay } from './iconos.js';
 
 let audioActual = null;
 let emisoraActual = null; // { nombre, url, logo } que suena ahora
@@ -24,11 +24,15 @@ function crearReproductor() {
 
   const contenedor = document.createElement('section');
   contenedor.id = 'radio-player';
-  contenedor.className = 'reproductor';
+  contenedor.className = 'reproductor reproductor--radio';
   contenedor.hidden = true; // Oculto hasta que haya una emisora.
   contenedor.setAttribute('aria-label', 'Reproductor de radio');
 
+  // Media: la ficha de logo de 72 px ocupa el lugar del vídeo de la TV (§5.5).
+  const media = document.createElement('div');
+  media.className = 'reproductor-media';
   const logo = crearLogoEmisora('', 'reproductor-logo');
+  media.appendChild(logo);
 
   const info = document.createElement('div');
   info.className = 'reproductor-info';
@@ -40,6 +44,7 @@ function crearReproductor() {
   estado.className = 'reproductor-estado';
   estado.setAttribute('aria-live', 'polite');
 
+  // Controles de reproducción (corazón, en C1, + pausa + volumen).
   const controles = document.createElement('div');
   controles.className = 'reproductor-controles';
 
@@ -62,30 +67,35 @@ function crearReproductor() {
     },
   });
 
-  const btnDetener = document.createElement('button');
-  btnDetener.type = 'button';
-  btnDetener.className = 'btn-control btn-detener reproductor-detener';
-  btnDetener.setAttribute('aria-label', 'Detener');
-  btnDetener.appendChild(iconoDetener(20));
-  btnDetener.addEventListener('click', detenerAudio);
-
   // Minimizar y cerrar: se crean aquí para compartir el estado minimizado.
   const btnMinimizar = crearBotonMinimizar(() => alternarMinimizado(contenedor, btnMinimizar));
   const btnCerrar = crearBotonCerrar(detenerAudio);
+
+  // Acciones del dock, a la derecha de los controles (§5.5). La X ya cierra,
+  // así que no hay botón "Detener" separado.
+  const acciones = document.createElement('div');
+  acciones.className = 'reproductor-acciones';
+  acciones.appendChild(btnMinimizar);
+  acciones.appendChild(btnCerrar);
+
+  // La barra agrupa controles y acciones. En el dock ancho (≥1024) el CSS la
+  // disuelve con `display: contents` para que sus hijos entren en la rejilla
+  // horizontal de §5.5; en móvil es una sola fila flexible.
+  const barra = document.createElement('div');
+  barra.className = 'reproductor-barra';
+  barra.appendChild(controles);
+  barra.appendChild(acciones);
 
   info.appendChild(nombre);
   info.appendChild(estado);
   controles.appendChild(btnPausa);
   controles.appendChild(controlVolumen.envoltorio);
-  controles.appendChild(btnDetener);
-  controles.appendChild(btnMinimizar);
-  contenedor.appendChild(logo);
+  contenedor.appendChild(media);
   contenedor.appendChild(info);
-  contenedor.appendChild(controles);
-  contenedor.appendChild(btnCerrar);
+  contenedor.appendChild(barra);
   document.body.appendChild(contenedor);
 
-  reproductorEls = { contenedor, logo, nombre, estado, btnPausa, controlVolumen, btnDetener, btnMinimizar, btnCerrar };
+  reproductorEls = { contenedor, media, logo, nombre, estado, btnPausa, controlVolumen, btnMinimizar, btnCerrar };
   // La TV se detiene mediante este registro, sin importar su módulo.
   registrarDetenedor('radio', detenerAudio);
 
@@ -108,11 +118,12 @@ function actualizarLogoReproductor(urlLogo) {
   const nuevo = crearLogoEmisora(urlLogo, 'reproductor-logo');
   // Se busca en el DOM porque el logo anterior pudo ser reemplazado por el
   // emoji tras un error de carga (y ya no estaría enlazado a reproductorEls).
-  const anterior = reproductorEls.contenedor.querySelector('.reproductor-logo');
+  // El logo vive siempre dentro de `.reproductor-media`.
+  const anterior = reproductorEls.media.querySelector('.reproductor-logo');
   if (anterior) {
     anterior.replaceWith(nuevo);
   } else {
-    reproductorEls.contenedor.prepend(nuevo);
+    reproductorEls.media.appendChild(nuevo);
   }
   reproductorEls.logo = nuevo;
 }
