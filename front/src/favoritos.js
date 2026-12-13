@@ -8,12 +8,13 @@ import { crearLogoEmisora } from './utils.js';
 import { mostrarAviso, peticionApi } from './api.js';
 import { crearBotonReproducir } from './boton-reproducir.js';
 import { expandirHoja } from './hoja.js';
-import { volverAlPanel } from './registro.js';
+import { volverAlPanel, registrarCorazonFavorito } from './registro.js';
 import { limpiarPanel, mostrarCabecera, mostrarNota } from './panel-ui.js';
 import { iconoCorazon } from './iconos.js';
 
 let controladorFavoritos = null;
-// Asocia cada corazón con su item para poder actualizarlo sin re-renderizar listas.
+// Asocia cada corazón con su item y su variante de etiqueta para poder
+// actualizarlo sin re-renderizar listas: { item, generico }.
 const itemsBotonFavorito = new WeakMap();
 
 // Clave estable `${type}:${itemId}` usada en el Map de favoritos.
@@ -39,6 +40,9 @@ function marcarVistaFavoritos(activa) {
 function setupFavoritos() {
   const boton = document.getElementById('btn-favoritos');
   if (boton) boton.addEventListener('click', mostrarFavoritos);
+  // Los reproductores piden por el registro el corazón genérico del dock; así
+  // ningún reproductor importa este módulo (evita el ciclo con boton-reproducir).
+  registrarCorazonFavorito((item) => crearBotonFavorito(item, { generico: true }));
   // La X de la hoja la gestiona hoja.js/globo.js: al salir de la vista, el
   // corazón vuelve a quedar desmarcado y el siguiente clic reabre la lista.
   marcarVistaFavoritos(false);
@@ -114,7 +118,7 @@ async function cargarFavoritos({ renderPanel = false } = {}) {
   }
 }
 
-function actualizarBotonFavorito(boton, item) {
+function actualizarBotonFavorito(boton, item, generico = false) {
   if (!boton || !item || item.itemId == null) return;
 
   const activo = Boolean(
@@ -126,17 +130,24 @@ function actualizarBotonFavorito(boton, item) {
   boton.appendChild(iconoCorazon(activo, 20));
   boton.classList.toggle('activo', activo);
   boton.setAttribute('aria-pressed', activo ? 'true' : 'false');
+  // El corazón del reproductor usa una etiqueta genérica (sin el nombre) y
+  // exacta, porque el nombre ya está al lado en el dock (§5.5, C1).
+  if (generico) {
+    boton.setAttribute('aria-label', activo ? 'Quitar de favoritos' : 'Añadir a favoritos');
+    boton.title = activo ? 'Quitar de favoritos' : 'Añadir a favoritos';
+    return;
+  }
   boton.setAttribute('aria-label', activo ? `Quitar ${nombre} de favoritos` : `Añadir ${nombre} a favoritos`);
   boton.title = activo ? 'Quitar de favoritos' : 'Añadir a favoritos';
 }
 
-function crearBotonFavorito(item) {
+function crearBotonFavorito(item, { generico = false } = {}) {
   if (!item || item.itemId == null || item.itemId === '') return null;
 
   const boton = document.createElement('button');
   boton.type = 'button';
   boton.className = 'btn-favorito';
-  itemsBotonFavorito.set(boton, item);
+  itemsBotonFavorito.set(boton, { item, generico });
 
   boton.addEventListener('click', (evento) => {
     evento.preventDefault();
@@ -144,14 +155,14 @@ function crearBotonFavorito(item) {
     alternarFavorito(item, boton);
   });
 
-  actualizarBotonFavorito(boton, item);
+  actualizarBotonFavorito(boton, item, generico);
   return boton;
 }
 
 function actualizarCorazonesVisibles() {
   document.querySelectorAll('.btn-favorito').forEach((boton) => {
-    const item = itemsBotonFavorito.get(boton);
-    if (item) actualizarBotonFavorito(boton, item);
+    const datos = itemsBotonFavorito.get(boton);
+    if (datos) actualizarBotonFavorito(boton, datos.item, datos.generico);
   });
 }
 
@@ -189,7 +200,6 @@ async function alternarFavorito(item, boton) {
 
       if (res.ok || res.status === 404) {
         mapaFavoritos().delete(clave);
-        actualizarBotonFavorito(boton, item);
         if (res.status === 404) mostrarAviso('El favorito ya no existía.');
       } else if (res.red) {
         mostrarAviso('No se pudo conectar con el servidor. Inténtalo de nuevo.');
@@ -219,7 +229,6 @@ async function alternarFavorito(item, boton) {
       const creado = res.data && res.data.data;
       if (creado && creado.id != null) {
         mapaFavoritos().set(clave, creado);
-        actualizarBotonFavorito(boton, item);
       } else {
         mostrarAviso('No se pudo confirmar el favorito.');
       }
@@ -227,25 +236,34 @@ async function alternarFavorito(item, boton) {
       mostrarAviso('No se pudo conectar con el servidor. Inténtalo de nuevo.');
     } else if (res.status === 422) {
       const errors = (res.data && res.data.errors) || {};
-      const mensaje =
-        (errors.itemId && errors.itemId[0]) ||
-        (errors.favorite && errors.favorite[0]) ||
-        (res.data && res.data.message) ||
-        'No se pudo añadir el favorito.';
-      mostrarAviso(mensaje);
+      if (errors.itemId && errors.itemId[0]) {
+        // 422 de duplicado: el mapa estaba desfasado y la API ya lo tiene
+        // guardado. Se refresca el mapa para que el corazón quede relleno, sin
+        // mostrar un error que no lo es.
+        await cargarFavoritos();
+      } else {
+        const mensaje =
+          (errors.favorite && errors.favorite[0]) ||
+          (res.data && res.data.message) ||
+          'No se pudo añadir el favorito.';
+        mostrarAviso(mensaje);
+      }
     } else {
       mostrarAviso((res.data && res.data.message) || 'No se pudo añadir el favorito.');
     }
   } finally {
     boton.disabled = false;
-    // Si la sesión cambió, cerrarSesionLocal ya actualizó todos los corazones.
-    if (version === leerEstado('versionSesion')) actualizarBotonFavorito(boton, item);
+    // Un solo refresco tras la petición mantiene sincronizados todos los
+    // corazones visibles (reproductor y listas), incluso si el item cambió
+    // mientras la respuesta viajaba. Si la sesión cambió, cerrarSesionLocal ya
+    // los actualizó.
+    if (version === leerEstado('versionSesion')) actualizarCorazonesVisibles();
   }
 }
 
 // Tarjeta de favorito con la estructura de §5.4: ficha, texto con chip de tipo
-// y acciones. El botón "Quitar" con texto es C3 (bloque 4); aquí se conserva el
-// corazón, que C1 moverá al reproductor en el bloque 3.
+// y acciones. Aquí el corazón se conserva como único modo de quitar un
+// favorito; el bloque 4 lo convertirá en "Quitar".
 function crearTarjetaFavorito(item) {
   const li = document.createElement('li');
   li.className = item.type === 'tv' ? 'emisora canal favorito-item' : 'emisora favorito-item';
@@ -276,12 +294,7 @@ function crearTarjetaFavorito(item) {
   const acciones = document.createElement('div');
   acciones.className = 'emisora-acciones';
 
-  const boton = crearBotonReproducir({
-    tipo: item.type,
-    url: item.streamUrl,
-    nombre: item.name,
-    logo: item.logo,
-  });
+  const boton = crearBotonReproducir(item);
   if (!item.streamUrl) {
     boton.disabled = true;
     boton.title = 'Este favorito no tiene una URL de reproducción';

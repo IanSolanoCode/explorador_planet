@@ -183,13 +183,18 @@
   min-width: 0;
 }
 
-/* Solo con administración existe "Bloquear": va en una segunda fila a la
-   derecha para no robar ancho al nombre en pantallas estrechas (§5.4). */
-body.es-admin .emisora:not(.bloqueo-item) {
-  grid-template-areas:
-    "ficha texto acciones"
-    "ficha texto bloqueo";
-  row-gap: var(--esp-2);
+/* --- Columna de acciones: "Bloquear" (solo admin) y reproducir (C2) ---
+   Ambos objetivos táctiles son de 44. "Bloquear" es texto y va entre el texto
+   de la tarjeta y el botón de reproducir (§5.4); C1 sacó el corazón al
+   reproductor expandido. */
+.emisora-acciones {
+  grid-area: acciones;
+  justify-self: end;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--esp-2);
 }
 
 /* Las filas de "Bloqueos" reutilizan `.emisora` como contorno, pero conservan
@@ -282,19 +287,6 @@ body.es-admin .emisora:not(.bloqueo-item) {
   color: var(--aviso-texto);
 }
 
-/* --- Columna de acciones: reproducir (C2) y, en este bloque, el corazón --- */
-/* Los dos objetivos táctiles son de 44×44. El botón "Bloquear" no va aquí: en
-   admin ocupa su propia fila a la derecha (arriba). */
-.emisora-acciones {
-  grid-area: acciones;
-  justify-self: end;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--esp-2);
-}
-
 /* Reproducir/pausar: circular de 44 (§5.4). */
 .btn-reproducir {
   display: inline-flex;
@@ -326,8 +318,9 @@ body.es-admin .emisora:not(.bloqueo-item) {
   color: var(--acento-texto);
 }
 
-/* Corazón (se queda en la tarjeta hasta C1, bloque 3). Circular como el
-   reproducir para que la columna de acciones quede homogénea. */
+/* Corazón de "Mis favoritos": circular como el reproducir para que la columna
+   de acciones quede homogénea. El corazón del reproductor expandido tiene su
+   propia variante en reproductor.css. */
 .btn-favorito {
   display: inline-flex;
   align-items: center;
@@ -357,11 +350,10 @@ body.es-admin .emisora:not(.bloqueo-item) {
   color: var(--acento-texto);
 }
 
-/* Botón "Bloquear": texto de error, zona táctil de 44, en la segunda fila a la
-   derecha. tokens.css lo oculta sin `body.es-admin`. (§5.4) */
+/* Botón "Bloquear": texto de error, zona táctil de 44, dentro de la fila de
+   acciones (entre el texto y reproducir). tokens.css lo oculta sin
+   `body.es-admin`. (§5.4) */
 .btn-bloquear {
-  grid-area: bloqueo;
-  justify-self: end;
   display: inline-flex;
   align-items: center;
   justify-content: center;

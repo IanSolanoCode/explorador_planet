@@ -384,6 +384,21 @@ html[data-volumen='no'] .volumen-popover {
   border-color: var(--rep-texto-2);
 }
 
+/* Corazón del reproductor (C1): mismo control de 44 que el de la tarjeta, pero
+   con la superficie oscura del dock. Contorno cuando no es favorito y relleno
+   acento-icono cuando lo es (§5.5); no usa el fondo dorado de la tarjeta. */
+.reproductor-favorito.btn-favorito {
+  background: var(--rep-superficie);
+  border-color: var(--rep-borde);
+  color: var(--rep-texto);
+}
+
+.reproductor-favorito.btn-favorito.activo {
+  background: var(--rep-superficie);
+  border-color: var(--rep-borde);
+  color: var(--acento-icono);
+}
+
 /* --- Estado minimizado (franja de 64, misma pieza en radio y TV) ---
    El <video> de TV NO se destruye: sigue vivo dentro de `.tv-pantalla` como
    miniatura de 96×54 si cabe. Solo se ocultan los controles secundarios. */
@@ -486,8 +501,14 @@ html[data-volumen='no'] .volumen-popover {
   .reproductor-controles {
     grid-area: controles;
     align-self: end;
-    justify-content: space-between;
+    /* §5.5: [♥][⏸] agrupados a la izquierda y [🔊] al extremo derecho. Con
+       `space-between` la pausa quedaría centrada al añadirse C1. */
+    justify-content: flex-start;
     gap: var(--esp-2);
+  }
+
+  .reproductor-controles .volumen-control {
+    margin-inline-start: auto;
   }
 
   .reproductor-acciones {

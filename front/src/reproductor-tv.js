@@ -10,6 +10,7 @@ import {
   crearBotonMinimizar,
   aplicarMinimizado,
   alternarMinimizado,
+  actualizarCorazonReproductor,
 } from './reproductor-ui.js';
 import { crearControlVolumen } from './control-volumen.js';
 import { iconoPausa, iconoPlay, iconoPantallaCompleta, iconoLogo } from './iconos.js';
@@ -17,7 +18,9 @@ import { iconoPausa, iconoPlay, iconoPantallaCompleta, iconoLogo } from './icono
 // TV: estado independiente del reproductor de radio.
 let videoActual = null;
 let hlsActual = null;
-let canalActual = null; // { nombre, url } del canal en reproducción
+// Item que suena ahora, con la forma que usa el corazón del reproductor:
+// { type, itemId, name, country, streamUrl, logo }.
+let canalActual = null;
 let reproductorTvEls = null;
 let intentoTv = 0; // invalida arranques asíncronos antiguos (import de hls.js)
 let HlsClase = null; // módulo hls.js cargado bajo demanda
@@ -79,7 +82,7 @@ function pintarBotonTarjeta(boton, activo) {
 // las tarjetas de TV de "Mis favoritos", que comparten la clase `.canal`.
 function marcarCanalActivo() {
   document.querySelectorAll('.emisoras .emisora.canal').forEach((li) => {
-    const activo = !!(canalActual && li.dataset.url === canalActual.url);
+    const activo = !!(canalActual && li.dataset.url === canalActual.streamUrl);
     li.classList.toggle('activa', activo);
     pintarBotonTarjeta(li.querySelector('.btn-reproducir'), activo);
   });
@@ -324,7 +327,7 @@ function crearReproductorTv() {
   estado.className = 'reproductor-estado';
   estado.setAttribute('aria-live', 'polite');
 
-  // Controles de reproducción (corazón, en C1, + pausa + volumen).
+  // Controles de reproducción: corazón (C1), pausa y volumen.
   const controles = document.createElement('div');
   controles.className = 'reproductor-controles';
 
@@ -438,6 +441,7 @@ function crearReproductorTv() {
     placeholder,
     nombre,
     estado,
+    controles,
     btnPausa,
     controlVolumen,
     btnPantalla,
@@ -473,6 +477,8 @@ function limpiarReproductorTv() {
 
   canalActual = null;
   marcarCanalActivo();
+  // El corazón apuntaba al canal anterior; la próxima reproducción lo recrea.
+  if (reproductorTvEls) actualizarCorazonReproductor(reproductorTvEls.controles, null);
 }
 
 function detenerTv() {
@@ -516,22 +522,32 @@ function intentarReproducirVideo(video) {
 /**
  * Reproduce un canal de TV.
  * Orden: hls.js si está soportado; si no, HLS nativo; si no, error claro.
- * @param {string} streamUrl - URL del stream
- * @param {string} nombre - Nombre del canal
+ * @param {Object} item - { type:'tv', itemId, name, country, streamUrl, logo }
+ *   Se guarda completo para que el corazón del reproductor sepa qué alternar.
  */
-async function reproducirCanal(streamUrl, nombre) {
+async function reproducirCanal(item = {}) {
   crearReproductorTv();
   detenerRegistrado('radio'); // Solo un reproductor activo a la vez.
 
   limpiarReproductorTv();
   const intento = ++intentoTv;
 
-  canalActual = { nombre, url: streamUrl };
+  canalActual = {
+    type: 'tv',
+    itemId: item.itemId != null ? String(item.itemId) : null,
+    name: item.name || '',
+    country: item.country || '',
+    streamUrl: item.streamUrl || '',
+    logo: item.logo || '',
+  };
+  const streamUrl = canalActual.streamUrl;
+
   reproductorTvEls.contenedor.hidden = false;
   reproductorTvEls.contenedor.classList.remove('controles-ocultos');
-  reproductorTvEls.nombre.textContent = nombre;
+  reproductorTvEls.nombre.textContent = canalActual.name;
   // Hereda la preferencia minimizada compartida (no se resetea al cambiar).
   aplicarMinimizado(reproductorTvEls.contenedor, reproductorTvEls.btnMinimizar);
+  actualizarCorazonReproductor(reproductorTvEls.controles, canalActual);
   setEstadoTv('conectando');
   marcarCanalActivo();
 
@@ -628,7 +644,7 @@ async function reproducirCanal(streamUrl, nombre) {
 // Permite a la administración comprobar que el contenido a bloquear es
 // justo el que suena antes de detenerlo.
 function urlTvSonando() {
-  return canalActual ? canalActual.url : '';
+  return canalActual ? canalActual.streamUrl : '';
 }
 
 // Se registra dentro de crearReproductorTv(), que llama init().

@@ -9,7 +9,6 @@ import { crearLogoEmisora } from './utils.js';
 import { crearBotonReproducir } from './boton-reproducir.js';
 import { marcarEmisoraActiva } from './reproductor-radio.js';
 import { marcarCanalActivo } from './reproductor-tv.js';
-import { crearBotonFavorito } from './favoritos.js';
 import { crearBotonBloquear } from './admin.js';
 import { expandirHoja } from './hoja.js';
 import { limpiarPanel, mostrarCabecera, ocultarCabecera, mostrarEstado } from './panel-ui.js';
@@ -116,15 +115,17 @@ function crearTexto(nombre, etiquetas = [], aviso = '') {
   return texto;
 }
 
-// Columna de acciones de la tarjeta (§5.4): reproducir/pausar (C2) y, en este
-// bloque, el corazón (C1 lo moverá al reproductor en el bloque 3).
-function crearAcciones(item, datosBoton) {
+// Columna de acciones de la tarjeta (§5.4): "Bloquear" (solo admin) y
+// reproducir/pausar (C2). C1 sacó el corazón de las listas: ahora vive en el
+// reproductor expandido. "Bloquear" va entre el texto y reproducir.
+function crearAcciones(item, tarjeta) {
   const acciones = document.createElement('div');
   acciones.className = 'emisora-acciones';
-  acciones.appendChild(crearBotonReproducir(datosBoton));
 
-  const corazon = crearBotonFavorito(item);
-  if (corazon) acciones.appendChild(corazon);
+  const bloquear = crearBotonBloquear(item, tarjeta);
+  if (bloquear) acciones.appendChild(bloquear);
+
+  acciones.appendChild(crearBotonReproducir(item));
 
   return acciones;
 }
@@ -153,10 +154,7 @@ function crearTarjetaRadio(est, iso2) {
 
   li.appendChild(crearLogoEmisora(est.logo, 'emisora-ficha', 'radio'));
   li.appendChild(crearTexto(nombreCorto, est.tags || []));
-  li.appendChild(crearAcciones(item, { tipo: 'radio', url, nombre: nombreCorto, logo: est.logo }));
-
-  const bloquear = crearBotonBloquear(item, li);
-  if (bloquear) li.appendChild(bloquear);
+  li.appendChild(crearAcciones(item, li));
 
   return li;
 }
@@ -187,10 +185,7 @@ function crearTarjetaTv(canal, iso2) {
       canal.secure ? '' : 'Enlace no seguro'
     )
   );
-  li.appendChild(crearAcciones(item, { tipo: 'tv', url: canal.streamUrl, nombre: canal.nombre }));
-
-  const bloquear = crearBotonBloquear(item, li);
-  if (bloquear) li.appendChild(bloquear);
+  li.appendChild(crearAcciones(item, li));
 
   return li;
 }
