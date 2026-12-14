@@ -409,6 +409,7 @@ html[data-volumen='no'] .volumen-popover {
   padding: 4px var(--esp-4);
   padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   min-height: 64px;
+  align-items: center;
 }
 
 /* En minimizado la barra desaparece como caja: sus hijos son celdas del dock
@@ -416,6 +417,19 @@ html[data-volumen='no'] .volumen-popover {
 .reproductor.minimizado .reproductor-barra { display: contents; }
 .reproductor.minimizado .reproductor-controles { grid-area: controles; }
 .reproductor.minimizado .reproductor-acciones { grid-area: acciones; }
+
+/* La rejilla del dock expandido (≥1024) coloca cada celda con su propio
+   `align-self` (`info`/`acciones` arriba, `controles` abajo) porque ocupa dos
+   filas. Esa alineación llega al estado minimizado, donde las cinco piezas
+   comparten una sola fila de 54 px dentro de la franja de 64: el nombre queda
+   pegado arriba y la pausa cae ~10 px. En minimizado se anula y todo se
+   centra en el eje vertical, sin tocar el expandido. */
+.reproductor.minimizado .reproductor-media,
+.reproductor.minimizado .reproductor-info,
+.reproductor.minimizado .reproductor-controles,
+.reproductor.minimizado .reproductor-acciones {
+  align-self: center;
+}
 
 .reproductor.minimizado .reproductor-estado,
 .reproductor.minimizado .volumen-control,
