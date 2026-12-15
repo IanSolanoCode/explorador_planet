@@ -72,6 +72,9 @@
       </button>
     </div>
     <div id="country-info"></div>
+    <!-- Región viva de "Mis favoritos" (§5.7): anuncia los borrados sin mover
+         el foco. Vive fuera de #country-info para sobrevivir a los re-render. -->
+    <p id="favoritos-anuncio" class="solo-lectores" aria-live="polite" aria-atomic="true"></p>
   </aside>
   <script type="module" src="/main.js"></script>
 </body>

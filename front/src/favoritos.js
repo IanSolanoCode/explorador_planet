@@ -4,18 +4,29 @@
 
 import { escribirEstado, leerEstado, mapaFavoritos } from './estado.js';
 import { normalizarCountry, paisSeleccionadoIso2 } from './paises.js';
-import { crearLogoEmisora } from './utils.js';
+import { API_BASE } from './utils.js';
 import { mostrarAviso, peticionApi } from './api.js';
-import { crearBotonReproducir } from './boton-reproducir.js';
 import { expandirHoja } from './hoja.js';
 import { volverAlPanel, registrarCorazonFavorito } from './registro.js';
-import { limpiarPanel, mostrarCabecera, mostrarNota } from './panel-ui.js';
+import { limpiarPanel, mostrarCabecera, mostrarEstado, mostrarNota } from './panel-ui.js';
+import { marcarEmisoraActiva } from './reproductor-radio.js';
+import { marcarCanalActivo } from './reproductor-tv.js';
 import { iconoCorazon } from './iconos.js';
+import {
+  TEXTO_TODO_VACIO,
+  crearMensajeVacio,
+  crearSeccionFavoritos,
+  quitarTarjetaDelPanel,
+} from './favoritos-ui.js';
 
 let controladorFavoritos = null;
 // Asocia cada corazón con su item y su variante de etiqueta para poder
 // actualizarlo sin re-renderizar listas: { item, generico }.
 const itemsBotonFavorito = new WeakMap();
+
+// Invalida las mutaciones pendientes de un render anterior: una respuesta
+// lenta solo puede repintar la vista en la que se lanzó (§5.7).
+let generacionFavoritos = 0;
 
 // Clave estable `${type}:${itemId}` usada en el Map de favoritos.
 function claveFavorito(tipo, itemId) {
@@ -65,10 +76,16 @@ function convertirFavoritoAItem(favorito) {
   if (favorito.itemId == null) return null;
 
   return {
+    // `id` de la fila de la API: lo necesita DELETE /favorites/{id}. Antes se
+    // descartaba y el corazón solo podía borrar desde el mapa.
+    favoritoId: favorito.id,
     type: favorito.type,
     itemId: String(favorito.itemId),
     name: favorito.name || 'Sin nombre',
+    // `country` conserva el respaldo del país abierto para reutilizar el item
+    // en el corazón; `pais` es el valor real que se pinta como chip (§5.7).
     country: normalizarCountry(favorito.country, paisSeleccionadoIso2()),
+    pais: normalizarCountry(favorito.country),
     streamUrl: favorito.streamUrl || '',
     logo: favorito.logo || '',
   };
@@ -100,7 +117,10 @@ async function cargarFavoritos({ renderPanel = false } = {}) {
   }
 
   if (!res.ok) {
-    if (renderPanel || leerEstado('vistaFavoritos')) renderFavoritosPanel({ error: true });
+    if (renderPanel || leerEstado('vistaFavoritos')) {
+      // §5.3/§5.7: el error conserva la URL intentada.
+      renderFavoritosPanel({ error: true, url: `${API_BASE}/favorites` });
+    }
     return;
   }
 
@@ -261,52 +281,56 @@ async function alternarFavorito(item, boton) {
   }
 }
 
-// Tarjeta de favorito con la estructura de §5.4: ficha, texto con chip de tipo
-// y acciones. Aquí el corazón se conserva como único modo de quitar un
-// favorito; el bloque 4 lo convertirá en "Quitar".
-function crearTarjetaFavorito(item) {
-  const li = document.createElement('li');
-  li.className = item.type === 'tv' ? 'emisora canal favorito-item' : 'emisora favorito-item';
-  li.dataset.url = item.streamUrl;
+// Borra un favorito y sincroniza lista, contadores, mapa y corazón del dock.
+// El reproductor NO se detiene: quitar de favoritos no para el audio/vídeo.
+async function quitarFavorito(item, li, boton, seccion) {
+  if (!leerEstado('usuarioActual') || !leerEstado('vistaFavoritos')) return;
+  if (!item || item.favoritoId == null || !boton || boton.disabled) return;
 
-  li.appendChild(crearLogoEmisora(item.logo, 'emisora-ficha', item.type === 'tv' ? 'tv' : 'radio'));
+  const generacion = generacionFavoritos;
+  const version = leerEstado('versionSesion');
+  const clave = claveFavorito(item.type, item.itemId);
 
-  const texto = document.createElement('div');
-  texto.className = 'emisora-texto';
+  // Deshabilitar antes del await corta también el segundo clic/Enter rápido.
+  boton.disabled = true;
+  boton.setAttribute('aria-busy', 'true');
 
-  const nombre = document.createElement('span');
-  nombre.className = 'emisora-nombre';
-  nombre.textContent = item.name;
-  nombre.title = item.name;
-  texto.appendChild(nombre);
+  const res = await peticionApi(`/favorites/${encodeURIComponent(item.favoritoId)}`, {
+    method: 'DELETE',
+  });
 
-  const chips = document.createElement('div');
-  chips.className = 'emisora-chips';
-  const tipo = document.createElement('span');
-  tipo.className = 'chip';
-  const etiquetaTipo = item.type === 'tv' ? 'TV' : 'Radio';
-  tipo.textContent = item.country ? `${etiquetaTipo} · ${item.country}` : etiquetaTipo;
-  chips.appendChild(tipo);
-  texto.appendChild(chips);
+  boton.removeAttribute('aria-busy');
 
-  li.appendChild(texto);
+  // La sesión cambió mientras viajaba: cerrarSesionLocal ya limpió el estado.
+  if (version !== leerEstado('versionSesion')) return;
 
-  const acciones = document.createElement('div');
-  acciones.className = 'emisora-acciones';
+  // 404 = el favorito ya no existía: mismo efecto que un borrado correcto.
+  const eliminado = res.ok || res.status === 404;
 
-  const boton = crearBotonReproducir(item);
-  if (!item.streamUrl) {
-    boton.disabled = true;
-    boton.title = 'Este favorito no tiene una URL de reproducción';
+  if (eliminado) {
+    // El mapa alimenta todos los corazones (dock incluido). Se actualiza aunque
+    // la vista haya cambiado para no dejar un corazón relleno de un favorito
+    // que la API ya no tiene.
+    mapaFavoritos().delete(clave);
+    actualizarCorazonesVisibles();
+    if (res.status === 404) mostrarAviso('El favorito ya no existía.');
   }
-  acciones.appendChild(boton);
 
-  const corazon = crearBotonFavorito(item);
-  if (corazon) acciones.appendChild(corazon);
+  // Respuesta tardía de una vista anterior: no se repinta el panel.
+  if (!leerEstado('vistaFavoritos') || generacion !== generacionFavoritos) return;
 
-  li.appendChild(acciones);
+  if (eliminado) {
+    quitarTarjetaDelPanel(li, seccion);
+    return;
+  }
 
-  return li;
+  // Error de red o de la API: la tarjeta se queda y se explica el motivo.
+  boton.disabled = false;
+  if (res.red) {
+    mostrarAviso('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+  } else {
+    mostrarAviso((res.data && res.data.message) || 'No se pudo quitar el favorito.');
+  }
 }
 
 function renderFavoritosPanel(estado = {}) {
@@ -318,6 +342,10 @@ function renderFavoritosPanel(estado = {}) {
   const sidebar = document.getElementById('country-info');
   if (!sidebar) return;
 
+  // Nuevo render: cualquier borrado anterior sigue en el mapa, pero ya no
+  // puede tocar las tarjetas nuevas.
+  generacionFavoritos += 1;
+
   // La vista ocupa el panel normal: cabecera propia (sin chip) y contenido.
   limpiarPanel();
   mostrarCabecera('Mis favoritos');
@@ -328,30 +356,49 @@ function renderFavoritosPanel(estado = {}) {
     return;
   }
 
-  if (estado.cargando) {
-    mostrarNota('Cargando favoritos...', 'conectando');
-    return;
-  }
-
   if (estado.error) {
-    mostrarNota('No se pudieron cargar tus favoritos. Inténtalo de nuevo.', 'error');
+    // §5.3/§5.7: el error conserva la URL intentada.
+    mostrarEstado({
+      tipo: 'error',
+      titulo: 'No se pudieron cargar tus favoritos, intenta de nuevo',
+      url: estado.url || `${API_BASE}/favorites`,
+    });
     return;
   }
 
+  const vista = document.createElement('div');
+  vista.className = 'favoritos-vista';
+
+  if (estado.cargando) {
+    vista.appendChild(crearSeccionFavoritos('tv', [], { cargando: true }));
+    vista.appendChild(crearSeccionFavoritos('radio', [], { cargando: true }));
+    sidebar.appendChild(vista);
+    return;
+  }
+
+  // El orden de la API se conserva: reciente primero dentro de cada tipo.
   const fuente = Array.isArray(estado.lista) ? estado.lista : Array.from(mapaFavoritos().values());
   const items = fuente.map(convertirFavoritoAItem).filter(Boolean);
 
   if (!items.length) {
-    mostrarNota('Todavía no tienes favoritos.');
-    return;
+    // Ambas vacías: solo el mensaje general, sin encabezados (§5.7).
+    vista.appendChild(crearMensajeVacio(TEXTO_TODO_VACIO, 'favoritos-vacio favoritos-vacio--todo'));
+  } else {
+    // El callback conecta el botón "Quitar" con el DELETE de este módulo sin
+    // que la vista conozca la API ni el mapa (módulo neutral).
+    const opciones = { alQuitar: quitarFavorito };
+    const porTipo = { tv: [], radio: [] };
+    items.forEach((item) => porTipo[item.type].push(item));
+    vista.appendChild(crearSeccionFavoritos('tv', porTipo.tv, opciones));
+    vista.appendChild(crearSeccionFavoritos('radio', porTipo.radio, opciones));
   }
 
-  mostrarNota(`${items.length} favorito${items.length === 1 ? '' : 's'}`);
+  sidebar.appendChild(vista);
 
-  const lista = document.createElement('ul');
-  lista.className = 'emisoras favoritos';
-  items.forEach((item) => lista.appendChild(crearTarjetaFavorito(item)));
-  sidebar.appendChild(lista);
+  // La tarjeta que suena lleva el borde acento de C2, sea del tipo que sea,
+  // aunque la pestaña activa sea la otra.
+  marcarEmisoraActiva();
+  marcarCanalActivo();
 }
 
 function mostrarFavoritos() {

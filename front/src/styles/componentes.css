@@ -350,6 +350,104 @@
   color: var(--acento-texto);
 }
 
+/* --- Mis favoritos (§5.7) --- */
+/* Dos secciones en el mismo scroll; el encabezado se mantiene también cuando
+   la sección está vacía (con su contador en 0). */
+.favoritos-vista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  min-width: 0;
+}
+
+.favoritos-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+.favoritos-titulo {
+  margin: 0;
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  font-weight: var(--fw-700);
+  color: var(--texto-2);
+}
+
+.favoritos-vacio {
+  margin: 0;
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+}
+
+/* Ambas secciones vacías: un solo mensaje, centrado y sin encabezados. */
+.favoritos-vacio--todo {
+  padding: var(--esp-4) 0;
+  text-align: center;
+  font-size: var(--fs-16);
+  line-height: var(--lh-22);
+  font-weight: var(--fw-700);
+}
+
+/* La tarjeta gana una segunda fila a la derecha para "Quitar" (§5.7). La ficha
+   y el texto ocupan las dos filas, centrados. */
+.favorito-item {
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "ficha texto acciones"
+    "ficha texto quitar";
+  row-gap: var(--esp-1);
+}
+
+.favorito-item .emisora-ficha,
+.favorito-item .emisora-texto {
+  align-self: center;
+}
+
+/* "Quitar": corazón relleno + texto, 44 de alto y borde-control (§5.7). La
+   captura 07 lo dibuja relleno de acento y más bajo; manda el texto. */
+.favorito-quitar {
+  grid-area: quitar;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-1);
+  height: 44px;
+  min-height: 44px;
+  padding: 0 var(--esp-3);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio-pildora);
+  color: var(--texto);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-700);
+  white-space: nowrap;
+}
+
+.favorito-quitar svg {
+  width: 20px;
+  height: 20px;
+  /* Corazón relleno en acento; el texto conserva el color de texto. */
+  color: var(--acento-icono);
+}
+
+.favorito-quitar:hover {
+  border-color: var(--acento-icono);
+}
+
+.favorito-quitar:disabled {
+  opacity: 0.6;
+}
+
+/* El esqueleto de favoritos mide como la tarjeta final para evitar saltos. */
+.favoritos-esqueleto .esqueleto-item {
+  height: 116px;
+}
+
 /* Botón "Bloquear": texto de error, zona táctil de 44, dentro de la fila de
    acciones (entre el texto y reproducir). tokens.css lo oculta sin
    `body.es-admin`. (§5.4) */
