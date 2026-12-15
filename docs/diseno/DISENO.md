@@ -205,10 +205,12 @@ Un contenedor por tipo (radio y TV), uno solo visible a la vez. El `<video>` no 
 - Táctil: solo el botón de silenciar.
 
 ### 5.7 Mis favoritos
-- Dos secciones en el mismo scroll: "Canales de TV (n)" y "Emisoras de radio (n)".
-- Tarjeta igual a 5.4 pero con una segunda fila a la derecha: botón "Quitar" (corazón relleno + texto, 44 de alto, borde-control).
-- Sección vacía: se mantiene el encabezado con "(0)" y el texto "Aún no tienes canales de TV favoritos" / "Aún no tienes emisoras de radio favoritas". Si ambas están vacías: "Aún no tienes favoritos".
-- Reproduce con el reproductor que corresponde a su tipo, aunque la pestaña activa sea otra.
+
+- **Dos secciones en el mismo scroll:** "Canales de TV (n)" y "Emisoras de radio (n)", con encabezado SIEMPRE visible. Cada sección muestra su contador al cargar datos.
+- **Tarjeta igual a 5.4 pero con una segunda fila a la derecha:** botón "Quitar" (corazón relleno + texto "Quitar", 44 de alto, `borde-control`, `aria-label` "Quitar {nombre} de favoritos"). **Se elimina el corazón que quedó en estas tarjetas en el bloque 3.** Reproduce con el reproductor que corresponde a su tipo, aunque la pestaña activa sea otra. La tarjeta que suena lleva el estilo de C2 (borde acento).
+- **Datos:** la API guarda nombre, país, enlace y logo; **NO guarda categoría ni etiquetas.** Cada tarjeta muestra como único chip el código del país (por ejemplo "MX"). El vacío de ambas secciones mantiene el encabezado con su contador (0); si ambas están vacías: "Aún no tienes favoritos". Conservar orden de la API (reciente primero). Los contadores cuentan lo que se ve (API omite los bloqueados).
+- **Vacíos:** "Aún no tienes canales de TV favoritos" / "Aún no tienes emisoras de radio favoritas". Si ambas están vacías: "Aún no tienes favoritos". El encabezado se conserva aunque la sección esté vacía.
+- **Nota visual:** la captura `07-favoritos-escritorio.png` muestra "Quit" con relleno amarillo y ~28 px de alto, pero la decisión textual manda **44 alto y `borde-control`**; seguir el texto y reportar la diferencia.
 
 ### 5.8 Bloqueos (solo admin)
 - Formulario: "Identificador" (placeholder "Ej. 15TV.mx", monoespaciada), "Tipo" (segmentado TV | Radio), "Motivo (obligatorio)" (máx. 255), botón principal "Bloquear" de ancho completo. Errores 422 bajo cada campo.
