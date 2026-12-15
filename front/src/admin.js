@@ -308,8 +308,8 @@ function manejarTeclaBloqueo(evento) {
 function mostrarErrorBloqueo(texto) {
   if (!modalBloqueoEls) return;
   modalBloqueoEls.error.textContent = texto;
-  modalBloqueoEls.input.setAttribute('aria-invalid', 'true');
-  modalBloqueoEls.input.focus();
+  modalBloqueoEls.motivoInput.setAttribute('aria-invalid', 'true');
+  modalBloqueoEls.motivoInput.focus();
 }
 
 // Detiene el reproductor solo si lo que suena es exactamente esta tarjeta.
