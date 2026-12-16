@@ -23,6 +23,7 @@ const MAX_MOTIVO = 255;
 const CLASE_PANEL = 'panel-bloqueo';
 const CLASE_FORM = 'panel-bloqueo-form';
 const CLASE_FORM_LABEL = 'panel-bloqueo-label';
+const CLASE_FORM_INPUT = 'panel-bloqueo-input';
 const CLASE_FORM_ERROR = 'panel-bloqueo-error';
 const CLASE_FORM_CONFIRMAR = 'panel-bloqueo-confirmar';
 const CLASE_FORM_CANCELAR = 'panel-bloqueo-cancelar';
@@ -198,7 +199,18 @@ function crearModalBloqueo() {
   form.addEventListener('submit', enviarBloqueo);
   document.addEventListener('keydown', manejarTeclaBloqueo);
 
-  modalBloqueoEls = { fondo, dialogo, detalle, input, error, confirmar };
+  // IDéntificador: input type text monoespaciado, placeholder "Ej. 15TV.mx", máx. 255, obligatorio.
+  const idInput = document.createElement('input');
+  idInput.type = 'text';
+  idInput.id = 'bloqueo-id';
+  idInput.name = 'identifier';
+  idInput.placeholder = 'Ej. 15TV.mx';
+  idInput.maxLength = 255;
+  idInput.required = true;
+  idInput.className = CLASE_FORM_INPUT;
+  idInput.setAttribute('aria-describedby', 'bloqueo-error');
+
+  modalBloqueoEls = { fondo, dialogo, detalle, idInput, motivoInput: input, error, confirmar };
   return modalBloqueoEls;
 }
 
