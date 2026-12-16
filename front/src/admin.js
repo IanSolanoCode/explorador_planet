@@ -6,7 +6,7 @@
 // modo que las tarjetas ya dibujadas se actualizan solas al cambiar la sesión.
 
 import { leerEstado, mapaFavoritos } from './estado.js';
-import { peticionApi } from './api.js';
+import { mostrarAviso, peticionApi } from './api.js';
 import { alCambiarSesion, detenerRegistrado } from './registro.js';
 import { urlRadioSonando } from './reproductor-radio.js';
 import { urlTvSonando } from './reproductor-tv.js';
@@ -18,6 +18,7 @@ import {
 import { iconoCerrar } from './iconos.js';
 
 const MAX_MOTIVO = 255;
+const MAX_IDENTIFICADOR = 255;
 
 // --- Clases del panel Bloqueos (prefijo .panel-bloqueo-*) ---
 const CLASE_PANEL = 'panel-bloqueo';
@@ -146,6 +147,54 @@ function crearModalBloqueo() {
   form.className = CLASE_FORM;
   form.noValidate = true;
 
+  // Identificador: obligatorio, monoespaciado y máximo 255. El valor y el tipo
+  // se rellenan al abrir el modal; aquí solo se construye la estructura.
+  const labelId = document.createElement('label');
+  labelId.htmlFor = 'bloqueo-id';
+  labelId.className = CLASE_FORM_LABEL;
+  labelId.textContent = 'Identificador';
+
+  const idInput = document.createElement('input');
+  idInput.type = 'text';
+  idInput.id = 'bloqueo-id';
+  idInput.name = 'identifier';
+  idInput.placeholder = 'Ej. 15TV.mx';
+  idInput.maxLength = MAX_IDENTIFICADOR;
+  idInput.required = true;
+  idInput.className = CLASE_FORM_INPUT;
+  idInput.setAttribute('aria-describedby', 'bloqueo-id-error');
+
+  const idError = document.createElement('p');
+  idError.id = 'bloqueo-id-error';
+  idError.className = CLASE_FORM_ERROR;
+  idError.setAttribute('aria-live', 'polite');
+
+  // Tipo: fieldset con radios nativos; TV queda marcado por defecto.
+  const tipoFieldset = document.createElement('fieldset');
+  tipoFieldset.className = 'panel-bloqueo-tipo';
+
+  const tipoLegend = document.createElement('legend');
+  tipoLegend.className = CLASE_FORM_LABEL;
+  tipoLegend.textContent = 'Tipo';
+  tipoFieldset.appendChild(tipoLegend);
+
+  const tipoRadios = ['tv', 'radio'].map((valor, indice) => {
+    const opcion = document.createElement('label');
+    opcion.className = 'panel-bloqueo-tipo-radio';
+
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'type';
+    radio.value = valor;
+    radio.className = 'panel-bloqueo-tipo-input';
+    radio.checked = indice === 0; // TV por defecto (§5.8)
+
+    opcion.appendChild(radio);
+    opcion.appendChild(document.createTextNode(valor === 'tv' ? 'TV' : 'Radio'));
+    tipoFieldset.appendChild(opcion);
+    return radio;
+  });
+
   const label = document.createElement('label');
   label.htmlFor = 'bloqueo-motivo';
   label.className = CLASE_FORM_LABEL;
@@ -157,9 +206,14 @@ function crearModalBloqueo() {
   input.rows = 3;
   input.maxLength = MAX_MOTIVO;
   input.required = true;
+  input.className = CLASE_FORM_INPUT;
   input.setAttribute('aria-describedby', 'bloqueo-error');
   // Con el teclado abierto, centra el campo para no perderlo bajo él.
   input.addEventListener('focus', () => input.scrollIntoView({ block: 'center' }));
+  // §5.8: el motivo se recorta al perder el foco, además de al enviar.
+  input.addEventListener('blur', () => {
+    input.value = input.value.trim();
+  });
 
   const error = document.createElement('p');
   error.id = 'bloqueo-error';
@@ -167,7 +221,7 @@ function crearModalBloqueo() {
   error.setAttribute('aria-live', 'polite');
 
   const acciones = document.createElement('div');
-  acciones.className = 'bloqueo-acciones';
+  acciones.className = 'panel-bloqueo-acciones';
 
   const cancelar = document.createElement('button');
   cancelar.type = 'button';
@@ -182,6 +236,10 @@ function crearModalBloqueo() {
 
   acciones.appendChild(cancelar);
   acciones.appendChild(confirmar);
+  form.appendChild(labelId);
+  form.appendChild(idInput);
+  form.appendChild(idError);
+  form.appendChild(tipoFieldset);
   form.appendChild(label);
   form.appendChild(input);
   form.appendChild(error);
@@ -199,18 +257,19 @@ function crearModalBloqueo() {
   form.addEventListener('submit', enviarBloqueo);
   document.addEventListener('keydown', manejarTeclaBloqueo);
 
-  // IDéntificador: input type text monoespaciado, placeholder "Ej. 15TV.mx", máx. 255, obligatorio.
-  const idInput = document.createElement('input');
-  idInput.type = 'text';
-  idInput.id = 'bloqueo-id';
-  idInput.name = 'identifier';
-  idInput.placeholder = 'Ej. 15TV.mx';
-  idInput.maxLength = 255;
-  idInput.required = true;
-  idInput.className = CLASE_FORM_INPUT;
-  idInput.setAttribute('aria-describedby', 'bloqueo-error');
-
-  modalBloqueoEls = { fondo, dialogo, detalle, idInput, motivoInput: input, error, confirmar };
+  // Referencias que usan abrir/enviar/limpiar. `motivoInput` conserva el
+  // nombre histórico para no tocar el resto del flujo.
+  modalBloqueoEls = {
+    fondo,
+    dialogo,
+    detalle,
+    idInput,
+    idError,
+    motivoInput: input,
+    error,
+    confirmar,
+    tipoRadios,
+  };
   return modalBloqueoEls;
 }
 
@@ -218,8 +277,14 @@ function limpiarFormularioBloqueo() {
   if (!modalBloqueoEls) return;
   modalBloqueoEls.idInput.value = '';
   modalBloqueoEls.motivoInput.value = '';
+  modalBloqueoEls.idError.textContent = '';
   modalBloqueoEls.error.textContent = '';
   modalBloqueoEls.idInput.removeAttribute('aria-invalid');
+  modalBloqueoEls.motivoInput.removeAttribute('aria-invalid');
+  // El formulario vuelve siempre a su estado por defecto: Tipo = TV.
+  modalBloqueoEls.tipoRadios.forEach((radio) => {
+    radio.checked = radio.value === 'tv';
+  });
   modalBloqueoEls.confirmar.disabled = false;
   modalBloqueoEls.confirmar.removeAttribute('aria-busy');
   modalBloqueoEls.confirmar.textContent = 'Bloquear';
@@ -261,6 +326,10 @@ function abrirModalBloqueo(item, tarjeta, boton) {
   if (!esAdmin() || modalAuthAbierto()) return;
 
   crearModalBloqueo();
+  // Limpiar antes de rellenar: si se limpiaba después se borraba el id.
+  limpiarFormularioBloqueo();
+
+  // Guardar el foco de origen antes de moverlo al campo Identificador.
   if (modalBloqueoEls.fondo.hidden) {
     ultimoFocoBloqueo =
       document.activeElement instanceof HTMLElement ? document.activeElement : boton;
@@ -274,17 +343,13 @@ function abrirModalBloqueo(item, tarjeta, boton) {
   const nombre = typeof item.name === 'string' && item.name ? item.name : 'este contenido';
   modalBloqueoEls.detalle.textContent = `${nombre} · ${tipo}`;
 
-  // Llenar Identificador (itemId) y Tipo (radios)
+  // Prefill de Identificador y Tipo con el contenido de la tarjeta.
   modalBloqueoEls.idInput.value = String(item.itemId).trim();
-  // Seleccionar el radio correcto
-  const radios = modalBloqueoEls.dialogo.querySelectorAll('.panel-bloqueo-tipo-radio input[type="radio"]');
-  radios.forEach(radio => {
-    radio.checked = (radio.value === item.type);
-  });
+  const radioDelItem = modalBloqueoEls.tipoRadios.find((radio) => radio.value === item.type);
+  if (radioDelItem) radioDelItem.checked = true;
 
-  limpiarFormularioBloqueo();
-
-  // Enfocar en Identificador, no en Motivo
+  // Mostrar el modal era lo que faltaba: sin esto el clic no hacía nada.
+  modalBloqueoEls.fondo.hidden = false;
   modalBloqueoEls.idInput.focus();
 }
 
@@ -345,17 +410,24 @@ async function enviarBloqueo(evento) {
 
   // Leer los nuevos campos del formulario con prefijo .panel-bloqueo-*
   const identificador = modalBloqueoEls.idInput.value.trim();
-  let motivo = modalBloqueoEls.motivoInput.value.trim();
+  const motivo = modalBloqueoEls.motivoInput.value.trim();
+  modalBloqueoEls.idError.textContent = '';
   modalBloqueoEls.error.textContent = '';
   modalBloqueoEls.idInput.removeAttribute('aria-invalid');
   modalBloqueoEls.motivoInput.removeAttribute('aria-invalid');
 
-  // Validar Tipo: leer el radio seleccionado
-  const radios = modalBloqueoEls.dialogo.querySelectorAll('.panel-bloqueo-tipo-radio input[type="radio"]');
-  let tipo = 'tv'; // default TV
-  radios.forEach(radio => {
+  // Validar Tipo: leer el radio seleccionado (TV por defecto).
+  let tipo = 'tv';
+  modalBloqueoEls.tipoRadios.forEach((radio) => {
     if (radio.checked) tipo = radio.value;
   });
+
+  if (!identificador) {
+    modalBloqueoEls.idError.textContent = 'El identificador es obligatorio.';
+    modalBloqueoEls.idInput.setAttribute('aria-invalid', 'true');
+    modalBloqueoEls.idInput.focus();
+    return;
+  }
 
   if (!motivo) {
     modalBloqueoEls.error.textContent = 'El motivo del bloqueo es obligatorio.';
@@ -386,7 +458,8 @@ async function enviarBloqueo(evento) {
     }
 
     if (res.red) {
-      mostrarErrorBloqueo('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+      // Fallo de red: aviso global, el formulario queda abierto para reintentar.
+      mostrarAviso('No se pudo conectar con el servidor. Inténtalo de nuevo.');
       return;
     }
 
@@ -397,14 +470,29 @@ async function enviarBloqueo(evento) {
     }
 
     if (res.status === 422) {
+      // §5.8: cada error se muestra bajo su campo y marca solo ese campo.
       const errores = (res.data && res.data.errors) || {};
-      const mensaje =
-        (errores.reason && errores.reason[0]) ||
-        (errores.itemId && errores.itemId[0]) ||
-        (errores.type && errores.type[0]) ||
-        (res.data && res.data.message) ||
-        'No se pudo crear el bloqueo.';
-      mostrarErrorBloqueo(mensaje);
+      let afectado = null;
+
+      if (errores.itemId && errores.itemId[0]) {
+        modalBloqueoEls.idError.textContent = errores.itemId[0];
+        modalBloqueoEls.idInput.setAttribute('aria-invalid', 'true');
+        afectado = modalBloqueoEls.idInput;
+      }
+      if (errores.reason && errores.reason[0]) {
+        modalBloqueoEls.error.textContent = errores.reason[0];
+        modalBloqueoEls.motivoInput.setAttribute('aria-invalid', 'true');
+        afectado = afectado || modalBloqueoEls.motivoInput;
+      }
+      if (errores.type && errores.type[0]) {
+        modalBloqueoEls.error.textContent = errores.type[0];
+        afectado = afectado || modalBloqueoEls.motivoInput;
+      }
+      if (!afectado) {
+        modalBloqueoEls.error.textContent =
+          (res.data && res.data.message) || 'No se pudo crear el bloqueo.';
+      }
+      if (afectado) afectado.focus();
       return;
     }
 
@@ -415,9 +503,11 @@ async function enviarBloqueo(evento) {
 
     // Éxito (201): cortar reproducción, actualizar favoritos y quitar la tarjeta.
     detenerSiSuena(item);
-    mapaFavoritos().delete(claveFavorito(tipo, item.itemId));
+    mapaFavoritos().delete(claveFavorito(item.type, item.itemId));
     if (tarjeta && tarjeta.isConnected) tarjeta.remove();
     cerrarModalBloqueo();
+    // Región aria-live (role=status): anuncia el resultado a lectores de pantalla.
+    mostrarAviso('Contenido bloqueado');
   } finally {
     confirmar.disabled = false;
     confirmar.removeAttribute('aria-busy');
