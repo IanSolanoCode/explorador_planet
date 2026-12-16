@@ -19,14 +19,15 @@ import { iconoCerrar } from './iconos.js';
 
 const MAX_MOTIVO = 255;
 
-// --- Clases del panel Bloqueos (prefijo .panel-bloqueo-*) ---
-const CLASE_PANEL = 'panel-bloqueo';
-const CLASE_FORM = 'panel-bloqueo-form';
-const CLASE_FORM_LABEL = 'panel-bloqueo-label';
-const CLASE_FORM_INPUT = 'panel-bloqueo-input';
-const CLASE_FORM_ERROR = 'panel-bloqueo-error';
-const CLASE_FORM_CONFIRMAR = 'panel-bloqueo-confirmar';
-const CLASE_FORM_CANCELAR = 'panel-bloqueo-cancelar';
+// --- Clases del modal de bloqueo de tarjeta (prefijo .modal-bloqueo-*) ---
+// El prefijo `.panel-bloqueo-*` queda reservado al formulario/lista del panel.
+const CLASE_MODAL = 'modal-bloqueo';
+const CLASE_FORM = 'modal-bloqueo-form';
+const CLASE_FORM_LABEL = 'modal-bloqueo-label';
+const CLASE_FORM_INPUT = 'modal-bloqueo-input';
+const CLASE_FORM_ERROR = 'modal-bloqueo-error';
+const CLASE_FORM_CONFIRMAR = 'modal-bloqueo-confirmar';
+const CLASE_FORM_CANCELAR = 'modal-bloqueo-cancelar';
 
 // La única fuente de verdad del rol es el usuario autenticado que llega de
 // /auth/me o del login. Nunca se lee un rol guardado en localStorage.
@@ -116,7 +117,7 @@ function crearModalBloqueo() {
   if (modalBloqueoEls) return modalBloqueoEls;
 
   const fondo = document.createElement('div');
-  fondo.className = CLASE_PANEL;
+  fondo.className = CLASE_MODAL;
   fondo.hidden = true;
 
   const dialogo = document.createElement('div');
@@ -175,7 +176,7 @@ function crearModalBloqueo() {
   error.setAttribute('aria-live', 'polite');
 
   const acciones = document.createElement('div');
-  acciones.className = 'panel-bloqueo-acciones';
+  acciones.className = 'modal-bloqueo-acciones';
 
   const cancelar = document.createElement('button');
   cancelar.type = 'button';
