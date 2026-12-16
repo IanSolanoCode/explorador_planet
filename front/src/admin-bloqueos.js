@@ -7,6 +7,7 @@ import { mostrarAviso, peticionApi } from './api.js';
 import { marcarVistaFavoritos } from './favoritos.js';
 import { expandirHoja } from './hoja.js';
 import { limpiarPanel, mostrarCabecera, mostrarNota } from './panel-ui.js';
+import { crearFormularioPanelBloqueo } from './admin-bloqueo-form.js';
 
 let controladorBloqueos = null;
 let generacionBloqueos = 0;
@@ -95,6 +96,52 @@ function actualizarContadorBloqueos() {
   else mostrarNota(texto);
 }
 
+// Nota de estado dentro del hueco de la lista (carga, error o vacío).
+function crearNotaLista(texto, tipo = 'secundario') {
+  const parrafo = document.createElement('p');
+  parrafo.className = `panel-nota ${tipo}`;
+  parrafo.textContent = texto;
+  return parrafo;
+}
+
+// Pinta el estado de la lista dentro de su hueco, sin tocar el formulario.
+function pintarListaBloqueos(contenedor, { lista = [] } = {}) {
+  if (!contenedor) return;
+  contenedor.textContent = '';
+
+  if (!lista.length) {
+    contenedor.appendChild(crearNotaLista('No hay contenido bloqueado.'));
+    return;
+  }
+
+  contenedor.appendChild(
+    crearNotaLista(`${lista.length} bloqueo${lista.length === 1 ? '' : 's'}`)
+  );
+
+  const ul = document.createElement('ul');
+  ul.className = 'emisoras bloqueos';
+  lista.forEach((bloqueo) => ul.appendChild(crearFilaBloqueo(bloqueo)));
+  contenedor.appendChild(ul);
+}
+
+// Inserta un bloqueo recién creado arriba del todo de la lista visible.
+function agregarBloqueoAlInicio(bloqueo) {
+  if (!panelBloqueosVisible()) return;
+  const vista = document.querySelector('#country-info .bloqueos-vista');
+  const contenedor = vista ? vista.querySelector('.bloqueos-lista') : null;
+  if (!contenedor) return;
+
+  const ul = contenedor.querySelector('.bloqueos');
+  if (!ul) {
+    // Estaba vacía, cargando o con error: el bloqueo nuevo forma la lista.
+    pintarListaBloqueos(contenedor, { lista: [bloqueo] });
+    return;
+  }
+
+  ul.insertBefore(crearFilaBloqueo(bloqueo), ul.firstChild);
+  actualizarContadorBloqueos();
+}
+
 function renderBloqueosPanel(estado = {}) {
   const sidebar = document.getElementById('country-info');
   if (!sidebar) return;
@@ -108,28 +155,37 @@ function renderBloqueosPanel(estado = {}) {
     return;
   }
 
+  // Vista del panel "Bloqueos": formulario arriba, error general debajo y
+  // hueco de lista. El formulario no se reemplaza al recargar la lista.
+  const vista = document.createElement('div');
+  vista.className = 'panel-bloqueo bloqueos-vista';
+
+  const { elemento: form, error } = crearFormularioPanelBloqueo({
+    alCrear: agregarBloqueoAlInicio,
+  });
+  const contenedorLista = document.createElement('div');
+  contenedorLista.className = 'bloqueos-lista';
+
+  vista.appendChild(form);
+  vista.appendChild(error);
+  vista.appendChild(contenedorLista);
+  sidebar.appendChild(vista);
+
   if (estado.cargando) {
-    mostrarNota('Cargando bloqueos...', 'conectando');
+    contenedorLista.appendChild(crearNotaLista('Cargando bloqueos...', 'conectando'));
     return;
   }
 
   if (estado.error) {
-    mostrarNota('No se pudieron cargar los bloqueos. Inténtalo de nuevo.', 'error');
+    contenedorLista.appendChild(
+      crearNotaLista('No se pudieron cargar los bloqueos. Inténtalo de nuevo.', 'error')
+    );
     return;
   }
 
-  const lista = Array.isArray(estado.lista) ? estado.lista : [];
-  if (!lista.length) {
-    mostrarNota('No hay contenido bloqueado.');
-    return;
+  if (Array.isArray(estado.lista)) {
+    pintarListaBloqueos(contenedorLista, { lista: estado.lista });
   }
-
-  mostrarNota(`${lista.length} bloqueo${lista.length === 1 ? '' : 's'}`);
-
-  const ul = document.createElement('ul');
-  ul.className = 'emisoras bloqueos';
-  lista.forEach((bloqueo) => ul.appendChild(crearFilaBloqueo(bloqueo)));
-  sidebar.appendChild(ul);
 }
 
 function mostrarBloqueos() {

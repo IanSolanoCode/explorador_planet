@@ -5,11 +5,10 @@
 // los botones "Bloquear" se controla con la clase `es-admin` en <body>, de
 // modo que las tarjetas ya dibujadas se actualizan solas al cambiar la sesión.
 
-import { leerEstado, mapaFavoritos } from './estado.js';
+import { leerEstado } from './estado.js';
 import { mostrarAviso, peticionApi } from './api.js';
-import { alCambiarSesion, detenerRegistrado } from './registro.js';
-import { urlRadioSonando } from './reproductor-radio.js';
-import { urlTvSonando } from './reproductor-tv.js';
+import { alCambiarSesion } from './registro.js';
+import { sincronizarBloqueo } from './bloqueo-sync.js';
 import {
   mostrarBloqueos,
   panelBloqueosVisible,
@@ -34,11 +33,6 @@ const CLASE_FORM_CANCELAR = 'modal-bloqueo-cancelar';
 function esAdmin() {
   const usuario = leerEstado('usuarioActual');
   return !!(usuario && usuario.role === 'admin');
-}
-
-// Misma clave que usa favoritos.js: `${type}:${itemId}`.
-function claveFavorito(tipo, itemId) {
-  return `${tipo}:${itemId != null ? String(itemId) : ''}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -325,15 +319,9 @@ function mostrarErrorBloqueo(texto) {
   modalBloqueoEls.motivoInput.focus();
 }
 
-// Detiene el reproductor solo si lo que suena es exactamente esta tarjeta.
-// Los reproductores solo conocen la URL en curso, así que se confirma que la
-// URL actual sea la de la tarjeta antes de cortar (no se corta otro contenido).
-function detenerSiSuena(item) {
-  const url = item.type === 'tv' ? urlTvSonando() : urlRadioSonando();
-  if (url && item.streamUrl && url === item.streamUrl) {
-    detenerRegistrado(item.type);
-  }
-}
+// Detiene el reproductor, quita la tarjeta y limpia el favorito si el bloqueo
+// coincide por tipo e identificador con lo que suena (lógica compartida con el
+// formulario del panel en `bloqueo-sync.js`).
 
 async function enviarBloqueo(evento) {
   evento.preventDefault();
@@ -411,10 +399,9 @@ async function enviarBloqueo(evento) {
       return;
     }
 
-    // Éxito (201): cortar reproducción, actualizar favoritos y quitar la tarjeta.
-    detenerSiSuena(item);
-    mapaFavoritos().delete(claveFavorito(item.type, item.itemId));
-    if (tarjeta && tarjeta.isConnected) tarjeta.remove();
+    // Éxito (201): efectos globales compartidos (detener, quitar tarjeta,
+    // limpiar favorito) y cierre del modal con aviso.
+    sincronizarBloqueo({ type: tipo, itemId: identificador }, tarjeta);
     cerrarModalBloqueo();
     // Región aria-live (role=status): anuncia el resultado a lectores de pantalla.
     mostrarAviso('Contenido bloqueado');

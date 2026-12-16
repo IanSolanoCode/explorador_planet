@@ -310,6 +310,12 @@ function urlRadioSonando() {
   return emisoraActual ? emisoraActual.streamUrl : '';
 }
 
+// Item completo en reproducción (null si no hay radio sonando). El panel de
+// bloqueos lo usa para coincidir por tipo e identificador (§5.8).
+function itemRadioSonando() {
+  return emisoraActual;
+}
+
 // El control de volumen de TV comparte el mismo valor con la radio.
 function ajustarVolumenAudio(valor) {
   if (audioActual) audioActual.volume = valor;
@@ -357,4 +363,5 @@ export {
   alternarPausa,
   ajustarVolumenAudio,
   urlRadioSonando,
+  itemRadioSonando,
 };

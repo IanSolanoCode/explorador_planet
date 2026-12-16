@@ -151,6 +151,9 @@ function crearTarjetaRadio(est, iso2) {
     streamUrl: url,
     logo: est.logo || '',
   };
+  // Identidad estable de la tarjeta para quitarla al bloquear (§5.8).
+  li.dataset.tipo = item.type;
+  li.dataset.itemId = item.itemId != null ? String(item.itemId) : '';
 
   li.appendChild(crearLogoEmisora(est.logo, 'emisora-ficha', 'radio'));
   li.appendChild(crearTexto(nombreCorto, est.tags || []));
@@ -175,6 +178,9 @@ function crearTarjetaTv(canal, iso2) {
     streamUrl: canal.streamUrl,
     logo: canal.logo || '',
   };
+  // Identidad estable de la tarjeta para quitarla al bloquear (§5.8).
+  li.dataset.tipo = item.type;
+  li.dataset.itemId = item.itemId != null ? String(item.itemId) : '';
 
   // La categoría se muestra tal cual llega de la API; su traducción es C7.
   li.appendChild(crearLogoEmisora(canal.logo, 'emisora-ficha', 'tv'));

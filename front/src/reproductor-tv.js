@@ -647,5 +647,19 @@ function urlTvSonando() {
   return canalActual ? canalActual.streamUrl : '';
 }
 
+// Item completo en reproducción (null si no hay TV sonando). El panel de
+// bloqueos lo usa para coincidir por tipo e identificador (§5.8).
+function itemTvSonando() {
+  return canalActual;
+}
+
 // Se registra dentro de crearReproductorTv(), que llama init().
-export { crearReproductorTv, reproducirCanal, detenerTv, marcarCanalActivo, alternarPausaTv, urlTvSonando };
+export {
+  crearReproductorTv,
+  reproducirCanal,
+  detenerTv,
+  marcarCanalActivo,
+  alternarPausaTv,
+  urlTvSonando,
+  itemTvSonando,
+};

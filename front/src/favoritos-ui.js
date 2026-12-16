@@ -87,6 +87,8 @@ function crearTarjetaFavorito(item, seccion, alQuitar) {
   li.className = item.type === 'tv' ? 'emisora canal favorito-item' : 'emisora favorito-item';
   li.dataset.url = item.streamUrl;
   li.dataset.favoritoId = item.favoritoId != null ? String(item.favoritoId) : '';
+  li.dataset.tipo = item.type === 'tv' ? 'tv' : 'radio';
+  li.dataset.itemId = item.itemId != null ? String(item.itemId) : '';
 
   li.appendChild(crearLogoEmisora(item.logo, 'emisora-ficha', item.type === 'tv' ? 'tv' : 'radio'));
 

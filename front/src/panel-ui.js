@@ -15,7 +15,9 @@ export function limpiarPanel() {
   const contenedor = document.getElementById('country-info');
   if (!contenedor) return;
   contenedor
-    .querySelectorAll('.emisoras, .canales, .esqueleto, .panel-estado, .panel-nota, .favoritos-vista')
+    .querySelectorAll(
+      '.emisoras, .canales, .esqueleto, .panel-estado, .panel-nota, .favoritos-vista, .bloqueos-vista'
+    )
     .forEach((elemento) => elemento.remove());
 }
 
