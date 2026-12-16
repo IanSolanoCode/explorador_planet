@@ -59,8 +59,10 @@ front/
 │   ├── auth.js         # Token, cierre de sesión y /auth/me
 │   ├── modal-auth.js   # Modal de login y registro
 │   ├── cuenta.js       # Botón y menú de cuenta
-│   ├── admin.js        # Botón Bloquear y formulario de bloqueo
-│   ├── admin-bloqueos.js # Panel "Bloqueos" y desbloqueo
+│   ├── admin.js        # Botón Bloquear y modal .modal-bloqueo-* de tarjeta
+│   ├── admin-bloqueo-form.js # Formulario del panel "Bloqueos" (.panel-bloqueo-*)
+│   ├── admin-bloqueos.js # Panel "Bloqueos": lista, estados y desbloqueo
+│   ├── bloqueo-sync.js # Sincronización compartida al bloquear y anuncio aria-live
 │   ├── globo.js        # Globo, clic de país, cámara y controles
 │   ├── toolbar.js      # Pestañas Radio/TV
 │   ├── reproductor-radio.js
@@ -93,19 +95,35 @@ del corazón del reproductor con `registrarCorazonFavorito`/`crearCorazonFavorit
 (así ningún reproductor importa favoritos). El modal se inyecta en favoritos
 con `configurarAperturaAuth`.
 
-La administración se divide en `admin.js` (botón "Bloquear" por tarjeta y
-formulario de bloqueo) y `admin-bloqueos.js` (panel "Bloqueos" y
-desbloqueo) para no superar ~500 líneas por archivo. El sentido de dependencia
-es `admin.js` → `admin-bloqueos.js`; el segundo no importa al primero. La
-visibilidad de la administración se controla con la clase `es-admin` en
-`<body>`: los botones "Bloquear" se crean siempre y el CSS los muestra u oculta,
-así las listas ya pintadas se actualizan al cambiar de sesión sin re-renderizar.
+La administración se divide en `admin.js` (botón "Bloquear" y modal de tarjeta
+con prefijo `.modal-bloqueo-*`), `admin-bloqueo-form.js` (formulario del panel
+con prefijo `.panel-bloqueo-*`) y `admin-bloqueos.js` (panel "Bloqueos":
+cabecera, estados, lista y desbloqueo) para no superar ~500 líneas por archivo.
+El sentido de dependencia es `admin.js` → `admin-bloqueos.js`; el segundo no
+importa al primero. La sincronización al bloquear vive en `bloqueo-sync.js`:
+`sincronizarBloqueo(item, tarjeta)` detiene el reproductor activo solo si
+coinciden tipo e id (los reproductores exportan
+`itemRadioSonando()`/`itemTvSonando()`), quita la tarjeta visible
+`[data-tipo][data-item-id]` y limpia el `Map` de favoritos; `anunciarBloqueo`
+escribe en `#bloqueos-anuncio` (`aria-live="polite"`). Las tarjetas de panel y
+favoritos llevan `data-tipo`/`data-item-id`; el panel "Bloqueos" no usa IDs ni
+clases `modal-bloqueo-*` y el modal no usa `panel-bloqueo-*`, para que puedan
+convivir abiertos sin IDs duplicados. La visibilidad de la administración se
+controla con la clase `es-admin` en `<body>`: los botones "Bloquear" se crean
+siempre y el CSS los muestra u oculta, así las listas ya pintadas se actualizan
+al cambiar de sesión sin re-renderizar. El panel "Bloqueos" solo se monta y pide
+datos con rol `admin`; su formulario usa radios nativos TV|Radio recortados a
+1 px con `label`/`span` de 44 px de zona táctil y estilizado `:checked +` /
+`:focus-visible +` (TV por defecto). Al recargar la lista,
+`actualizarListaVisible` repinta solo `.bloqueos-lista` para no perder el
+formulario; las respuestas tardías de una vista abandonada se ignoran.
 
 ## Funcionalidades
 
 - **Globo 3D**: Países como Features clicables usando globe.gl + GeoJSON de datasets/geo-countries
 - **Códigos ISO-2**: Lógica en main.js usa `ISO_A2` → `WB_A2` → excepciones `{ "Norway": "NO" }`; territorios sin código quedan vacíos
 - **Panel lateral**: Al hacer clic en un país muestra su nombre, chip ISO-2 y la lista de radio o TV según la pestaña activa, con estados de carga, vacío y error; "Mis favoritos" y "Bloqueos" reutilizan el mismo panel.
+- **Bloqueos (solo admin)**: desde el menú de cuenta se abre el panel "Bloqueos" con formulario de creación (Identificador monoespaciado, Tipo TV|Radio con TV por defecto, Motivo obligatorio), validación local y errores 422 por campo, 403 debajo del formulario sin cerrar sesión y aviso global ante fallo de red. La lista muestra chip de tipo, identificador, fecha corta `Intl`, motivo y botón "Desbloquear" de 44 px con `window.confirm`; 200/204 y 404 quitan la fila, reubican el foco y anuncian "Contenido desbloqueado". Estados de carga (esqueleto), vacío ("No hay contenido bloqueado") y error con URL. El modal de tarjeta (`.modal-bloqueo-*`) y el formulario del panel comparten `bloqueo-sync.js` para detener el reproductor, quitar la tarjeta y limpiar favoritos si el bloqueo coincide por tipo e id.
 - **Barra de pestañas**: "Radio" y "TV" cambian la lista del panel y el reproductor activo.
 - **API**: Consume endpoints `/api/countries/{code}/radio` y `/api/countries/{code}/tv` desde la API Laravel
 

@@ -213,34 +213,35 @@ Un contenedor por tipo (radio y TV), uno solo visible a la vez. El `<video>` no 
 - **Nota visual:** la captura `07-favoritos-escritorio.png` muestra "Quit" con relleno amarillo y ~28 px de alto, pero la decisión textual manda **44 alto y `borde-control`**; seguir el texto y reportar la diferencia.
 
 ### 5.8 Bloqueos (solo admin)
-- **Panel**: se abre desde el menú de cuenta (solo visible cuando el usuario tiene rol `admin`, controlado por la clase `es-admin` en `<body>`).
-- **Formulario para crear bloqueo** (prefijo `.panel-bloqueo-*`):
-  - **"Identificador"** (campo obligatorio, `maxlength=255`): input type text con `placeholder "Ej. 15TV.mx"`, fuente monoespaciada (`font-family: ui-monospace, SF Mono, Menlo, Monaco, sans-serif`), valor `trim()` al enviar. Lleva atributo `aria-describedby` pointing al mensaje de error.
-  - **"Tipo"** (campo obligatorio): `fieldset` con `legend "Tipo"` y dos inputs `radio` nativos (TV y Radio). El radio TV está **seleccionado por defecto**. Los radios tienen clase `.panel-bloqueo-tipo-radio` y `.panel-bloqueo-tipo-input`. No se reutilizan clases `.bloqueo-form` ni las del modal de la tarjeta.
-  - **"Motivo"** (campo obligatorio, `maxlength=255`): textarea con `maxlength=255`, clase `.panel-bloqueo-input`. Al perder foco se hace `trim()`. Lleva `aria-describedby` pointing al mensaje de error `.panel-bloqueo-error`.
-  - **Botón "Bloquear"**: input type submit, clase `.panel-bloqueo-confirmar`, ancho completo (`width: 100%`), 44 px de alto, se deshabilita mientras se envía la petición y se muestra texto "Bloqueando..." con `aria-busy`. Se ignoran respuestas tardías después del `submit`.
+- **Panel**: se abre desde el menú de cuenta (solo visible cuando el usuario tiene rol `admin`, controlado por la clase `es-admin` en `<body>`). Sin rol `admin` no se monta ni hace peticiones.
+- **Prefijos**: el formulario y la lista del panel usan solo clases e IDs `.panel-bloqueo-*`; el modal de tarjeta usa solo `.modal-bloqueo-*`. Pueden estar abiertos a la vez sin IDs duplicados. `.panel-bloqueo-*` queda reservado al panel y `.modal-bloqueo-*` al modal; no se reutiliza `.bloqueo-form`.
+- **Formulario para crear bloqueo** (montado dentro de `.panel-bloqueo.bloqueos-vista`, antes de `#panel-bloqueo-error` y de `.bloqueos-lista`):
+  - **"Identificador"** (obligatorio, `maxlength=255`): `#panel-bloqueo-item`, input `type="text"` con `placeholder "Ej. 15TV.mx"`, `.panel-bloqueo-input.panel-bloqueo-input--mono` (monoespaciada del sistema), `trim()` al enviar y `aria-describedby="panel-bloqueo-item-error"`. La validación local impide enviar vacío.
+  - **"Tipo"** (obligatorio): `fieldset.panel-bloqueo-tipo` con `legend "Tipo"` y dos radios nativos TV|Radio dentro de `.panel-bloqueo-tipo-opciones`; TV **seleccionado por defecto**. Cada opción es `label.panel-bloqueo-tipo-radio` (zona táctil de 44 px) con `input.panel-bloqueo-tipo-input` recortado a 1 px (`clip-path: inset(50%)`, `opacity: 0`) y `span.panel-bloqueo-tipo-texto` estilizado como segmentado mediante `:checked +` / `:focus-visible +`; el `input` nativo conserva teclado y lector de pantalla. `aria-describedby="panel-bloqueo-tipo-error"`; ante error el fieldset lleva `aria-invalid="true"` y `.panel-bloqueo-tipo-opciones` borde de error.
+  - **"Motivo (obligatorio)"** (obligatorio, `maxlength=255`): `#panel-bloqueo-motivo`, `textarea.panel-bloqueo-input`, `trim()` al perder foco y al enviar, `aria-describedby="panel-bloqueo-motivo-error"`. La validación local impide enviar vacío.
+  - **Botón "Bloquear"**: `#panel-bloqueo-confirmar`, `input type="submit"` con clase `.panel-bloqueo-confirmar`, ancho completo y 44 px de alto; deshabilitado mientras envía con texto "Bloqueando..." y `aria-busy="true"`. Se ignoran las respuestas tardías si se cambió de vista.
 - **Errores**:
-  - 422: errores debajo de cada campo correspondiente (`errors.itemId`, `errors.reason`, `errors.type`), borde en color error y `aria-invalid="true"` bajo el campo afectado. Mensaje obligatorio si `errors.reason` o `errors.itemId` existen.
-  - 403: muestra "No tienes permisos de administrador" debajo del formulario, **no cierra la sesión** ni retira el botón Admin de la vista.
-  - 401: comportamiento actual (api.js cierra sesión y muestra aviso).
-  - Fallo de red: aviso global con `mostrarAviso`.
-- **Lista de bloqueos** (vista del panel):
-  - Cada fila con: chip de tipo (clase `.panel-bloqueo-chip`), identificador en monoespaciada, fecha con `Intl.DateTimeFormat('es',{day:'2-digit',month:'2-digit',year:'numeric'})` (ej. "06/12/2026"), motivo con `overflow-wrap: anywhere` y clase `texto-2`, y botón "Desbloquear" (44 px, clase `.btn-desbloquear`, `borde-control`, `aria-label "Desbloquear {id}"`) que usa `window.confirm` para confirmar.
-  - Al desbloquear: DELETE, la fila desaparece, el foco pasa a la fila siguiente o al formulario, y se anuncia "Contenido desbloqueado" por región `aria-live="polite"`. Un código 404 se trata como "ya no existe".
-  - Estados: cargando (esqueletos), vacío ("No hay contenido bloqueado"), error con la URL intentada.
+  - 422: errores debajo de cada campo correspondiente (`errors.itemId` → `#panel-bloqueo-item-error`, `errors.reason` → `#panel-bloqueo-motivo-error`, `errors.type` → `#panel-bloqueo-tipo-error`), borde en color error, `aria-invalid="true"` en el campo afectado y foco en el primer campo inválido.
+  - 403: muestra "No tienes permisos de administrador" en `#panel-bloqueo-error` debajo del formulario, **no cierra la sesión** ni retira el botón Admin de la vista.
+  - 401: comportamiento actual (`api.js` cierra sesión y muestra aviso).
+  - Fallo de red: aviso global con `mostrarAviso` y el formulario se conserva.
+- **Lista de bloqueos** (`.bloqueos-lista`; `actualizarListaVisible` repinta solo la lista en cada GET para no perder lo escrito en el formulario):
+  - Cada `.bloqueo-item` lleva `.bloqueo-info` con `.bloqueo-cabecera` (chip `.panel-bloqueo-chip` TV|Radio + fecha `.bloqueo-fecha` con `Intl.DateTimeFormat('es',{day:'2-digit',month:'2-digit',year:'numeric'})`, ej. "06/12/2026"), `.bloqueo-identificador` en monoespaciada y `.bloqueo-motivo` con `.texto-2` y `overflow-wrap: anywhere`; y `.btn-desbloquear` (44 px, `borde-control`, `aria-label "Desbloquear {id}"`) que usa `window.confirm` ("¿Desbloquear el canal/la emisora \"{id}\"?").
+  - Al desbloquear: DELETE, la fila desaparece, el foco pasa a la siguiente `.btn-desbloquear` o a `#panel-bloqueo-item` si no quedan filas, y se anuncia "Contenido desbloqueado" por `#bloqueos-anuncio` (`aria-live="polite"`). Mientras envía, el botón se deshabilita con "Desbloqueando..." y `aria-busy`. Un 404 se trata como "ya no existe": quita la fila, enfoca/anuncia y muestra el aviso "El bloqueo ya no existía.".
+  - Estados: cargando (esqueleto `.bloqueos-esqueleto` de 3 filas `aria-hidden="true"`), vacío ("No hay contenido bloqueado") y error con la URL intentada `${API_BASE}/admin/blocked`.
+- **Modal de tarjeta** (sección 5.4): prefijo `.modal-bloqueo-*` (`modal-bloqueo` fondo, `modal-bloqueo-form`, IDs `modal-bloqueo-motivo`, `modal-bloqueo-detalle`, `modal-bloqueo-error`, botones `modal-bloqueo-cancelar`/`modal-bloqueo-confirmar`; CSS en `modales.css`). Muestra el detalle `{nombre} · {TV|Radio}`, "Motivo (obligatorio)" y Cancelar/Bloquear; no usa clases ni IDs `panel-bloqueo-*`. El panel no tiene botón Cancelar.
 - **Botón "Bloquear" en tarjetas** (sección 5.4):
   - Ubicación: misma fila que el nombre, entre el texto y el botón de reproducir (`§5.4`).
   - Si la columna nombre baja de ~96 px a 320/360 px, el botón pasa a segunda fila a la derecha.
   - **Sin Bloquear** en las tarjetas de "Mis favoritos".
-  - Su flujo (modal con motivo) no cambia respecto al panel.
-- **Sincronización en éxito**:
-  - La lista se actualiza con el nuevo bloqueo arriba.
-  - El formulario se limpia y el foco vuelve a "Identificador".
-  - Región `aria-live="polite"` anuncia "Contenido bloqueado".
-  - Si el item bloqueado coincide por tipo e id con el que suena: se detiene el reproductor; se quita la tarjeta si está visible y se limpia el mapa de favoritos (reutilizando el flujo de la tarjeta).
-- **Nuevas clases CSS** (prefijo `.panel-bloqueo-*`):
-  `.panel-bloqueo`, `.panel-bloqueo-form`, `.panel-bloqueo-label`, `.panel-bloqueo-input`, `.panel-bloqueo-error`, `.panel-bloqueo-confirmar`, `.panel-bloqueo-cancelar`, `.panel-bloqueo-tipo-radio`, `.panel-bloqueo-tipo-input`, `.panel-bloqueo-chip`.
-- **No reutilizar**: `.bloqueo-form` ni las clases del modal de la tarjeta.
+  - Su flujo (modal con motivo) se conserva y comparte la sincronización de éxito con el panel.
+- **Sincronización en éxito** (compartida en `src/bloqueo-sync.js`: `sincronizarBloqueo(item, tarjeta)` y `anunciarBloqueo(texto)`):
+  - La lista se actualiza con el nuevo bloqueo arriba (si estaba vacía/cargando/error, pasa a lista), el formulario se limpia y vuelve a TV por defecto, el foco vuelve a `#panel-bloqueo-item` y `#bloqueos-anuncio` (`aria-live="polite"`) anuncia "Contenido bloqueado".
+  - Si el item bloqueado coincide por tipo e id con el que suena (`itemRadioSonando()`/`itemTvSonando()`), se detiene el reproductor; se quita la tarjeta visible `[data-tipo][data-item-id]` (panel y favoritos la llevan) y se limpia la entrada `tipo:itemId` del `Map` de favoritos y sus corazones.
+- **Clases CSS**:
+  - Panel (`componentes.css`): `.panel-bloqueo`, `.panel-bloqueo-form`, `.panel-bloqueo-campo`, `.panel-bloqueo-label`, `.panel-bloqueo-input`, `.panel-bloqueo-input--mono`, `.panel-bloqueo-tipo`, `.panel-bloqueo-tipo-opciones`, `.panel-bloqueo-tipo-radio`, `.panel-bloqueo-tipo-input`, `.panel-bloqueo-tipo-texto`, `.panel-bloqueo-error`, `.panel-bloqueo-confirmar`, `.panel-bloqueo-chip`, `.bloqueos-vista`, `.bloqueos-lista`, `.bloqueos-esqueleto`, `.bloqueo-item`, `.bloqueo-info`, `.bloqueo-cabecera`, `.bloqueo-identificador`, `.bloqueo-motivo`, `.bloqueo-fecha`, `.btn-desbloquear`, `.texto-2`.
+  - Modal (`modales.css`): `.modal-bloqueo`, `.modal-bloqueo-*`.
+- **No reutilizar**: `.bloqueo-form`, ni mezclar clases/IDs `panel-bloqueo-*` y `modal-bloqueo-*`.
 
 ### 5.9 Modal de cuenta
 - "Tu cuenta" + X de 44. Pestañas "Iniciar sesión" | "Crear cuenta" (segmentado). Campos: Nombre (solo al crear), Correo, Contraseña, Confirmación (solo al crear). Altura de campo 48, radio 12, borde-control, texto 16 px, etiquetas de 12/16 peso 700 sobre el campo.
@@ -265,7 +266,7 @@ Un contenedor por tipo (radio y TV), uno solo visible a la vez. El `<video>` no 
 | C1 | **Favoritos desde el reproductor:** se quita el corazón de las tarjetas y se añade al reproductor expandido (no al minimizado). El reproductor necesita conocer el item que suena (id, tipo, país, nombre, enlace, logo). | `favoritos.js`, `panel.js`, ambos reproductores |
 | C2 | El botón de la tarjeta que suena alterna pausa/reanudar. | `panel.js`, reproductores |
 | C3 | "Mis favoritos" en dos secciones (TV/radio) con contador y botón "Quitar". | `favoritos.js` |
-| C4 | Bloqueo manual por identificador (formulario nuevo en "Bloqueos", sección 5.8). El formulario usa prefijo `.panel-bloqueo-*`: Identificador (monoespaciada, obligatorio, max 255), Tipo (fieldset con legend "Tipo" y radios TV|Radio, TV por defecto), Motivo (obligatorio, max 255). El botón "Bloquear" es ancho completo y se deshabilita durante el envío. La sincronización en éxito detiene el reproductor si coincide, quita la tarjeta y limpia el mapa de favoritos. API: `POST /admin/blocked`. | `admin.js`, `admin-bloqueos.js` |
+| C4 | Bloqueo manual por identificador (formulario en el panel "Bloqueos", sección 5.8). El formulario y la lista usan prefijo `.panel-bloqueo-*` (ID `#panel-bloqueo-item`, `#panel-bloqueo-motivo`, `#panel-bloqueo-confirmar`): Identificador (monoespaciada, obligatorio, max 255), Tipo (fieldset con legend "Tipo" y radios TV|Radio, TV por defecto), Motivo (obligatorio, max 255). El botón "Bloquear" es ancho completo y se deshabilita durante el envío. La sincronización compartida (`bloqueo-sync.js`) detiene el reproductor si coincide por tipo e id, quita la tarjeta visible y limpia el mapa de favoritos; el modal de tarjeta queda con prefijo `.modal-bloqueo-*`. API: `POST /admin/blocked`. | `admin.js`, `admin-bloqueo-form.js`, `admin-bloqueos.js`, `bloqueo-sync.js` |
 | C5 | Botón de cuenta solo con icono en todos los anchos; "Mis favoritos" también dentro del menú. | `cuenta.js` |
 | C6 | La hoja móvil está siempre visible (estado vacío) en lugar de oculta hasta elegir país. | `hoja.js` |
 | C7 | Nombre del país en español con `Intl.DisplayNames(['es'], {type:'region'})` a partir del código ISO (con respaldo al nombre del GeoJSON, **a verificar en tus navegadores**) y categorías de TV en español con un mapa pequeño (news→Noticias, sports→Deportes, culture→Cultura, entertainment→Entretenimiento, movies→Cine, music→Música, ...; los ids sin traducción se muestran tal cual). | `paises.js`, `panel.js` |
