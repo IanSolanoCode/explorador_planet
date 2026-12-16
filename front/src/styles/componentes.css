@@ -528,8 +528,8 @@ textarea.panel-bloqueo-input {
 }
 
 /* Tipo: fieldset sin borde nativo con radios nativos estilizados como
-   segmentado TV | Radio. El input cubre la etiqueta con opacidad 0 para
-   conservar teclado y área táctil de 44. */
+   segmentado TV | Radio. El radio sigue siendo el control real (teclado y
+   lector de pantalla); la etiqueta de 44 aporta el área táctil. */
 .panel-bloqueo-tipo {
   min-width: 0;
   margin: 0;
@@ -636,7 +636,12 @@ textarea.panel-bloqueo-input {
   cursor: default;
 }
 
-/* --- Tarjetas de "Bloqueos" (admin): [info | desbloquear] --- */
+/* --- Filas de "Bloqueos" (admin): [info | desbloquear] --- */
+/* Utilidad de color secundario compartida (p. ej., motivo de bloqueo). */
+.texto-2 {
+  color: var(--texto-2);
+}
+
 .bloqueo-info {
   display: flex;
   flex-direction: column;
@@ -644,22 +649,46 @@ textarea.panel-bloqueo-input {
   min-width: 0;
 }
 
-.bloqueo-titulo {
-  font-size: var(--fs-14);
-  font-weight: var(--fw-600);
-  overflow: hidden;
-  text-overflow: ellipsis;
+.bloqueo-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+/* Chip de tipo (TV / Radio) con los mismos tokens que .chip (§4). */
+.panel-bloqueo-chip {
+  flex: 0 0 auto;
+  padding: 0 var(--esp-2);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-decorativo);
+  border-radius: var(--radio-pildora);
+  color: var(--chip-texto);
+  font-size: var(--fs-12);
+  line-height: var(--lh-16);
+  font-weight: var(--fw-700);
   white-space: nowrap;
+}
+
+.bloqueo-identificador {
+  min-width: 0;
+  font-family: var(--fuente-mono);
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  font-weight: var(--fw-600);
+  overflow-wrap: anywhere;
 }
 
 .bloqueo-motivo {
   font-size: var(--fs-14);
-  color: var(--texto-2);
+  line-height: var(--lh-20);
   overflow-wrap: anywhere;
 }
 
 .bloqueo-fecha {
   font-size: var(--fs-12);
+  line-height: var(--lh-16);
   color: var(--placeholder);
 }
 
@@ -673,13 +702,25 @@ textarea.panel-bloqueo-input {
   border: 1px solid var(--borde-control);
   border-radius: var(--radio-pildora);
   color: var(--texto);
+  font-family: inherit;
   font-size: var(--fs-14);
   font-weight: var(--fw-600);
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .btn-desbloquear:hover {
   border-color: var(--acento-icono);
+}
+
+.btn-desbloquear:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* El esqueleto de bloqueos mide como la fila final para evitar saltos. */
+.bloqueos-esqueleto .esqueleto-item {
+  height: 96px;
 }
 
 /* --- Esqueletos de carga (solo CSS, sin animación decorativa) --- */
