@@ -184,11 +184,6 @@
   font: inherit;
 }
 
-/* El identificador se lee mejor en monoespaciada (§5.8). */
-#bloqueo-id {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
 textarea.panel-bloqueo-input {
   min-height: 88px;
   padding: var(--esp-3);
