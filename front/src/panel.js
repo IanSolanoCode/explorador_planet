@@ -4,7 +4,7 @@
 // La estructura de cabecera/estado vive en panel-ui.js (módulo neutral).
 
 import { leerEstado } from './estado.js';
-import { getIso2, getName, normalizarCountry } from './paises.js';
+import { getIso2, getName, normalizarCountry, getNombrePais } from './paises.js';
 import { crearLogoEmisora } from './utils.js';
 import { crearBotonReproducir } from './boton-reproducir.js';
 import { marcarEmisoraActiva } from './reproductor-radio.js';
@@ -66,8 +66,10 @@ function mostrarPais(feature) {
 
   const props = feature.properties;
   const iso2 = getIso2(props);
+  const nombrePais = getNombrePais(props); // C7: nombre formateado o código
 
   if (leerEstado('modoActual') === 'tv') {
+    document.getElementById('country-name').textContent = nombrePais;
     actualizarPanelTv(props, iso2 ? { loading: true } : null);
     if (!iso2) return; // Sin código no se llama a la API.
     cargarTv(iso2).then((datos) => {
@@ -78,6 +80,7 @@ function mostrarPais(feature) {
     return;
   }
 
+  document.getElementById('country-name').textContent = nombrePais;
   actualizarPanel(props, iso2 ? { loading: true } : null);
   if (!iso2) return;
   cargarRadio(iso2).then((datos) => {

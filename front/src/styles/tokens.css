@@ -102,6 +102,13 @@
   --z-menu: 20;
   --z-modal: 30;
   --z-aviso: 40;
+  /* Sombras de la UI (tokens CSS, §5.9/C7):
+     --sombra-modal: diálogo modal.
+     --sombra-menu: menú de cuenta.
+     --sombra-flotante: aviso y dock del reproductor. */
+  --sombra-modal: 0 16px 48px rgba(0,0,0,.5);
+  --sombra-menu: 0 8px 24px rgba(0,0,0,.35);
+  --sombra-flotante: 0 8px 24px rgba(0,0,0,.45);
 
   color-scheme: dark;
 }

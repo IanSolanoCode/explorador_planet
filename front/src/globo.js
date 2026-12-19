@@ -3,7 +3,7 @@
 
 import Globe from 'globe.gl';
 import { escribirEstado, leerEstado } from './estado.js';
-import { getIso2, getName } from './paises.js';
+import { getNombrePais } from './paises.js';
 import { mostrarPais, mostrarPanelVacio } from './panel.js';
 import { desactivarBotonAdmin } from './admin.js';
 import { marcarVistaFavoritos } from './favoritos.js';
@@ -123,9 +123,8 @@ async function initGlobe() {
     .polygonStrokeColor(() => 'rgba(160, 190, 255, 0.25)')
     .polygonsTransitionDuration(300)
     .polygonLabel((f) => {
-      const iso2 = getIso2(f.properties);
-      const nombre = getName(f.properties);
-      return iso2 ? `<b>${nombre}</b> (${iso2})` : `<b>${nombre}</b>`;
+      const nombre = getNombrePais(f.properties);
+      return nombre ? `<b>${nombre}</b>` : '';
     })
     .onPolygonClick((f) => handleCountryClick(f))
     .onPolygonHover((f) => {

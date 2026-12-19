@@ -120,7 +120,7 @@ function setupCuenta() {
   if (menu) {
     // Cualquier clic en un item cierra el menú (Bloqueos lo abre admin.js).
     menu.addEventListener('click', (evento) => {
-      if (evento.target.closest('[role="menuitem"]')) cerrarMenu(boton, menu);
+      if (evento.target.closest('.cuenta-item')) cerrarMenu(boton, menu);
     });
   }
 

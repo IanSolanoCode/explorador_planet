@@ -19,6 +19,8 @@ function crearCampoAuth({ id, nombre, etiqueta, tipo = 'text', autocomplete }) {
   const label = document.createElement('label');
   label.htmlFor = id;
   label.textContent = etiqueta;
+  label.style.fontSize = '14px';
+  label.style.fontWeight = '700';
 
   const input = document.createElement('input');
   input.id = id;
@@ -26,6 +28,8 @@ function crearCampoAuth({ id, nombre, etiqueta, tipo = 'text', autocomplete }) {
   input.type = tipo;
   input.autocomplete = autocomplete;
   input.setAttribute('aria-describedby', `${id}-error`);
+  input.minHeight = '48px';
+  input.style.minHeight = '48px';
   // Con el teclado abierto, centra el campo para no perderlo bajo él.
   input.addEventListener('focus', () => input.scrollIntoView({ block: 'center' }));
 
@@ -33,6 +37,8 @@ function crearCampoAuth({ id, nombre, etiqueta, tipo = 'text', autocomplete }) {
   error.id = `${id}-error`;
   error.className = 'auth-error';
   error.setAttribute('aria-live', 'polite');
+  error.style.borderColor = 'var(--error-texto)';
+  error.style.minHeight = '1em';
 
   contenedor.appendChild(label);
   contenedor.appendChild(input);
@@ -64,7 +70,7 @@ function crearModalAuth() {
   const titulo = document.createElement('h2');
   titulo.id = 'auth-titulo';
   titulo.className = 'modal-auth__titulo';
-  titulo.textContent = 'Iniciar sesión';
+  titulo.textContent = 'Tu cuenta';
 
   const tabs = document.createElement('div');
   tabs.className = 'auth-tabs';
@@ -134,6 +140,9 @@ function crearModalAuth() {
   submit.type = 'submit';
   submit.className = 'auth-submit';
   submit.textContent = 'Entrar';
+  submit.minHeight = '48px';
+  submit.style.minHeight = '48px';
+  submit.style.width = '100%';
 
   acciones.appendChild(submit);
 

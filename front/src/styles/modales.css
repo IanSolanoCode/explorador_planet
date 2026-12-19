@@ -28,7 +28,7 @@
   border: 1px solid var(--borde-decorativo);
   border-radius: var(--radio-l);
   padding: var(--esp-5);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  --sombra-modal
 }
 
 .modal-auth__titulo,
@@ -262,7 +262,7 @@ textarea.modal-bloqueo-input {
   background: var(--superficie);
   border: 1px solid var(--borde-decorativo);
   border-radius: var(--radio-m);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --sombra-menu
   display: flex;
   flex-direction: column;
 }
@@ -383,5 +383,5 @@ body:not(.es-admin) .cuenta-menu-admin {
   color: var(--texto);
   font-size: var(--fs-14);
   line-height: 1.4;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --sombra-flotante
 }

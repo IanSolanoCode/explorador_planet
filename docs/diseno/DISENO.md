@@ -244,6 +244,8 @@ Un contenedor por tipo (radio y TV), uno solo visible a la vez. El `<video>` no 
 - **No reutilizar**: `.bloqueo-form`, ni mezclar clases/IDs `panel-bloqueo-*` y `modal-bloqueo-*`.
 
 ### 5.9 Modal de cuenta
+
+*Nota: las etiquetas del formulario tienen 14 px / peso 700, no 12 px (desviación frente a la versión impresa original).*
 - "Tu cuenta" + X de 44. Pestañas "Iniciar sesión" | "Crear cuenta" (segmentado). Campos: Nombre (solo al crear), Correo, Contraseña, Confirmación (solo al crear). Altura de campo 48, radio 12, borde-control, texto 16 px, etiquetas de 12/16 peso 700 sobre el campo.
 - Error de campo: borde y mensaje en color error y `aria-describedby`. Mensajes de la API en español (422, 429, fallo de red): conservar los actuales.
 - Botón principal: ancho completo, 48 de alto, relleno acento. Se deshabilita mientras envía.
