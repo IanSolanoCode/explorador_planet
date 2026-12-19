@@ -176,7 +176,7 @@
   background: var(--rep-bg); /* 100 % opaco: contraste estable sobre vídeo/globo */
   border: 1px solid var(--rep-borde);
   border-radius: var(--radio-m);
-  --sombra-flotante
+  box-shadow: var(--sombra-flotante);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
