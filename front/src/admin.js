@@ -5,19 +5,28 @@
 // los botones "Bloquear" se controla con la clase `es-admin` en <body>, de
 // modo que las tarjetas ya dibujadas se actualizan solas al cambiar la sesión.
 
-import { leerEstado, mapaFavoritos } from './estado.js';
-import { peticionApi } from './api.js';
-import { alCambiarSesion, detenerRegistrado } from './registro.js';
-import { urlRadioSonando } from './reproductor-radio.js';
-import { urlTvSonando } from './reproductor-tv.js';
+import { leerEstado } from './estado.js';
+import { mostrarAviso, peticionApi } from './api.js';
+import { alCambiarSesion } from './registro.js';
+import { sincronizarBloqueo } from './bloqueo-sync.js';
 import {
   mostrarBloqueos,
   panelBloqueosVisible,
   renderBloqueosPanel,
 } from './admin-bloqueos.js';
-import { iconoBloquear, iconoCerrar } from './iconos.js';
+import { iconoCerrar } from './iconos.js';
 
 const MAX_MOTIVO = 255;
+
+// --- Clases del modal de bloqueo de tarjeta (prefijo .modal-bloqueo-*) ---
+// El prefijo `.panel-bloqueo-*` queda reservado al formulario/lista del panel.
+const CLASE_MODAL = 'modal-bloqueo';
+const CLASE_FORM = 'modal-bloqueo-form';
+const CLASE_FORM_LABEL = 'modal-bloqueo-label';
+const CLASE_FORM_INPUT = 'modal-bloqueo-input';
+const CLASE_FORM_ERROR = 'modal-bloqueo-error';
+const CLASE_FORM_CONFIRMAR = 'modal-bloqueo-confirmar';
+const CLASE_FORM_CANCELAR = 'modal-bloqueo-cancelar';
 
 // La única fuente de verdad del rol es el usuario autenticado que llega de
 // /auth/me o del login. Nunca se lee un rol guardado en localStorage.
@@ -26,19 +35,17 @@ function esAdmin() {
   return !!(usuario && usuario.role === 'admin');
 }
 
-// Misma clave que usa favoritos.js: `${type}:${itemId}`.
-function claveFavorito(tipo, itemId) {
-  return `${tipo}:${itemId != null ? String(itemId) : ''}`;
-}
-
 // ---------------------------------------------------------------------------
 // Item "Bloqueos" del menú de cuenta (solo visible para administradores)
 // ---------------------------------------------------------------------------
 
+// Se ejecuta al salir de la vista de administración: el ítem "Bloqueos" y el
+// botón de cuenta dejan de estar marcados (§5.1).
 function desactivarBotonAdmin() {
-  const item = document.getElementById('btn-bloqueos');
-  if (!item) return;
-  item.classList.remove('activo');
+  for (const id of ['btn-bloqueos', 'btn-cuenta']) {
+    const item = document.getElementById(id);
+    if (item) item.classList.remove('activo');
+  }
 }
 
 // Se ejecuta en cada cambio de sesión: ajusta la clase global y limpia el
@@ -74,9 +81,9 @@ function crearBotonBloquear(item, tarjeta) {
   const boton = document.createElement('button');
   boton.type = 'button';
   boton.className = 'btn-bloquear';
-  // Icono en lugar de texto: la columna de acciones mantiene dos botones
-  // cuadrados de 44×44 (corazón y bloqueo) alineados en cualquier ancho.
-  boton.appendChild(iconoBloquear(20));
+  // Texto, no icono (§5.4): zona táctil de 44 de alto; el ancho lo determina el
+  // texto y el CSS lo coloca en la segunda fila de la tarjeta.
+  boton.textContent = 'Bloquear';
   const nombre = typeof item.name === 'string' && item.name ? item.name : 'este contenido';
   boton.setAttribute('aria-label', `Bloquear ${nombre}`);
   boton.title = 'Bloquear contenido';
@@ -104,15 +111,15 @@ function crearModalBloqueo() {
   if (modalBloqueoEls) return modalBloqueoEls;
 
   const fondo = document.createElement('div');
-  fondo.className = 'modal-bloqueo';
+  fondo.className = CLASE_MODAL;
   fondo.hidden = true;
 
   const dialogo = document.createElement('div');
   dialogo.className = 'modal-bloqueo__dialog';
   dialogo.setAttribute('role', 'dialog');
   dialogo.setAttribute('aria-modal', 'true');
-  dialogo.setAttribute('aria-labelledby', 'bloqueo-titulo');
-  dialogo.setAttribute('aria-describedby', 'bloqueo-detalle');
+  dialogo.setAttribute('aria-labelledby', 'modal-bloqueo-titulo');
+  dialogo.setAttribute('aria-describedby', 'modal-bloqueo-detalle');
 
   const cerrar = document.createElement('button');
   cerrar.type = 'button';
@@ -122,50 +129,58 @@ function crearModalBloqueo() {
   cerrar.addEventListener('click', cerrarModalBloqueo);
 
   const titulo = document.createElement('h2');
-  titulo.id = 'bloqueo-titulo';
+  titulo.id = 'modal-bloqueo-titulo';
   titulo.className = 'modal-bloqueo__titulo';
   titulo.textContent = 'Bloquear contenido';
 
   const detalle = document.createElement('p');
-  detalle.id = 'bloqueo-detalle';
+  detalle.id = 'modal-bloqueo-detalle';
   detalle.className = 'modal-bloqueo__detalle';
 
   const form = document.createElement('form');
-  form.className = 'bloqueo-form';
+  form.className = CLASE_FORM;
   form.noValidate = true;
 
+  // El modal de la tarjeta solo pide el motivo: el identificador y el tipo
+  // salen de `itemBloqueando`, que se guarda al abrir. El panel "Bloqueos"
+  // conserva su propio formulario con Identificador y Tipo.
   const label = document.createElement('label');
-  label.htmlFor = 'bloqueo-motivo';
-  label.className = 'bloqueo-label';
-  label.textContent = 'Motivo';
+  label.htmlFor = 'modal-bloqueo-motivo';
+  label.className = CLASE_FORM_LABEL;
+  label.textContent = 'Motivo (obligatorio)';
 
   const input = document.createElement('textarea');
-  input.id = 'bloqueo-motivo';
+  input.id = 'modal-bloqueo-motivo';
   input.name = 'reason';
   input.rows = 3;
   input.maxLength = MAX_MOTIVO;
   input.required = true;
-  input.setAttribute('aria-describedby', 'bloqueo-error');
+  input.className = CLASE_FORM_INPUT;
+  input.setAttribute('aria-describedby', 'modal-bloqueo-error');
   // Con el teclado abierto, centra el campo para no perderlo bajo él.
   input.addEventListener('focus', () => input.scrollIntoView({ block: 'center' }));
+  // §5.8: el motivo se recorta al perder el foco, además de al enviar.
+  input.addEventListener('blur', () => {
+    input.value = input.value.trim();
+  });
 
   const error = document.createElement('p');
-  error.id = 'bloqueo-error';
-  error.className = 'bloqueo-error';
+  error.id = 'modal-bloqueo-error';
+  error.className = CLASE_FORM_ERROR;
   error.setAttribute('aria-live', 'polite');
 
   const acciones = document.createElement('div');
-  acciones.className = 'bloqueo-acciones';
+  acciones.className = 'modal-bloqueo-acciones';
 
   const cancelar = document.createElement('button');
   cancelar.type = 'button';
-  cancelar.className = 'bloqueo-cancelar';
+  cancelar.className = CLASE_FORM_CANCELAR;
   cancelar.textContent = 'Cancelar';
   cancelar.addEventListener('click', cerrarModalBloqueo);
 
   const confirmar = document.createElement('button');
   confirmar.type = 'submit';
-  confirmar.className = 'bloqueo-confirmar';
+  confirmar.className = CLASE_FORM_CONFIRMAR;
   confirmar.textContent = 'Bloquear';
 
   acciones.appendChild(cancelar);
@@ -187,15 +202,24 @@ function crearModalBloqueo() {
   form.addEventListener('submit', enviarBloqueo);
   document.addEventListener('keydown', manejarTeclaBloqueo);
 
-  modalBloqueoEls = { fondo, dialogo, detalle, input, error, confirmar };
+  // Referencias que usan abrir/enviar/limpiar. `motivoInput` conserva el
+  // nombre histórico para no tocar el resto del flujo.
+  modalBloqueoEls = {
+    fondo,
+    dialogo,
+    detalle,
+    motivoInput: input,
+    error,
+    confirmar,
+  };
   return modalBloqueoEls;
 }
 
 function limpiarFormularioBloqueo() {
   if (!modalBloqueoEls) return;
-  modalBloqueoEls.input.value = '';
+  modalBloqueoEls.motivoInput.value = '';
   modalBloqueoEls.error.textContent = '';
-  modalBloqueoEls.input.removeAttribute('aria-invalid');
+  modalBloqueoEls.motivoInput.removeAttribute('aria-invalid');
   modalBloqueoEls.confirmar.disabled = false;
   modalBloqueoEls.confirmar.removeAttribute('aria-busy');
   modalBloqueoEls.confirmar.textContent = 'Bloquear';
@@ -237,11 +261,16 @@ function abrirModalBloqueo(item, tarjeta, boton) {
   if (!esAdmin() || modalAuthAbierto()) return;
 
   crearModalBloqueo();
+  limpiarFormularioBloqueo();
+
+  // Guardar el foco de origen antes de moverlo al campo Motivo.
   if (modalBloqueoEls.fondo.hidden) {
     ultimoFocoBloqueo =
       document.activeElement instanceof HTMLElement ? document.activeElement : boton;
   }
 
+  // El identificador y el tipo no se editan: salen de este item, que ya queda
+  // guardado en `itemBloqueando` para `enviarBloqueo`.
   itemBloqueando = item;
   tarjetaBloqueando = tarjeta || null;
 
@@ -249,10 +278,9 @@ function abrirModalBloqueo(item, tarjeta, boton) {
   const tipo = item.type === 'tv' ? 'TV' : 'Radio';
   const nombre = typeof item.name === 'string' && item.name ? item.name : 'este contenido';
   modalBloqueoEls.detalle.textContent = `${nombre} · ${tipo}`;
-  limpiarFormularioBloqueo();
 
   modalBloqueoEls.fondo.hidden = false;
-  modalBloqueoEls.input.focus();
+  modalBloqueoEls.motivoInput.focus();
 }
 
 function manejarTeclaBloqueo(evento) {
@@ -287,19 +315,13 @@ function manejarTeclaBloqueo(evento) {
 function mostrarErrorBloqueo(texto) {
   if (!modalBloqueoEls) return;
   modalBloqueoEls.error.textContent = texto;
-  modalBloqueoEls.input.setAttribute('aria-invalid', 'true');
-  modalBloqueoEls.input.focus();
+  modalBloqueoEls.motivoInput.setAttribute('aria-invalid', 'true');
+  modalBloqueoEls.motivoInput.focus();
 }
 
-// Detiene el reproductor solo si lo que suena es exactamente esta tarjeta.
-// Los reproductores solo conocen la URL en curso, así que se confirma que la
-// URL actual sea la de la tarjeta antes de cortar (no se corta otro contenido).
-function detenerSiSuena(item) {
-  const url = item.type === 'tv' ? urlTvSonando() : urlRadioSonando();
-  if (url && item.streamUrl && url === item.streamUrl) {
-    detenerRegistrado(item.type);
-  }
-}
+// Detiene el reproductor, quita la tarjeta y limpia el favorito si el bloqueo
+// coincide por tipo e identificador con lo que suena (lógica compartida con el
+// formulario del panel en `bloqueo-sync.js`).
 
 async function enviarBloqueo(evento) {
   evento.preventDefault();
@@ -310,16 +332,21 @@ async function enviarBloqueo(evento) {
   const tarjeta = tarjetaBloqueando;
   if (!item || item.itemId == null) return;
 
-  const motivo = modalBloqueoEls.input.value.trim();
+  // El identificador y el tipo salen de la tarjeta que abrió el modal: no hay
+  // campos editables para ellos. Solo se recorta el motivo.
+  const motivo = modalBloqueoEls.motivoInput.value.trim();
   modalBloqueoEls.error.textContent = '';
-  modalBloqueoEls.input.removeAttribute('aria-invalid');
+  modalBloqueoEls.motivoInput.removeAttribute('aria-invalid');
 
   if (!motivo) {
     modalBloqueoEls.error.textContent = 'El motivo del bloqueo es obligatorio.';
-    modalBloqueoEls.input.setAttribute('aria-invalid', 'true');
-    modalBloqueoEls.input.focus();
+    modalBloqueoEls.motivoInput.setAttribute('aria-invalid', 'true');
+    modalBloqueoEls.motivoInput.focus();
     return;
   }
+
+  const tipo = item.type === 'tv' ? 'tv' : 'radio';
+  const identificador = String(item.itemId).trim();
 
   const confirmar = modalBloqueoEls.confirmar;
   confirmar.disabled = true;
@@ -330,8 +357,8 @@ async function enviarBloqueo(evento) {
     const res = await peticionApi('/admin/blocked', {
       method: 'POST',
       body: JSON.stringify({
-        type: item.type,
-        itemId: String(item.itemId),
+        type: tipo,
+        itemId: identificador,
         reason: motivo,
       }),
     });
@@ -343,7 +370,8 @@ async function enviarBloqueo(evento) {
     }
 
     if (res.red) {
-      mostrarErrorBloqueo('No se pudo conectar con el servidor. Inténtalo de nuevo.');
+      // Fallo de red: aviso global, el formulario queda abierto para reintentar.
+      mostrarAviso('No se pudo conectar con el servidor. Inténtalo de nuevo.');
       return;
     }
 
@@ -354,6 +382,7 @@ async function enviarBloqueo(evento) {
     }
 
     if (res.status === 422) {
+      // Solo hay un campo editable (Motivo): el primer error se muestra bajo él.
       const errores = (res.data && res.data.errors) || {};
       const mensaje =
         (errores.reason && errores.reason[0]) ||
@@ -370,11 +399,12 @@ async function enviarBloqueo(evento) {
       return;
     }
 
-    // Éxito (201): cortar reproducción, actualizar favoritos y quitar la tarjeta.
-    detenerSiSuena(item);
-    mapaFavoritos().delete(claveFavorito(item.type, item.itemId));
-    if (tarjeta && tarjeta.isConnected) tarjeta.remove();
+    // Éxito (201): efectos globales compartidos (detener, quitar tarjeta,
+    // limpiar favorito) y cierre del modal con aviso.
+    sincronizarBloqueo({ type: tipo, itemId: identificador }, tarjeta);
     cerrarModalBloqueo();
+    // Región aria-live (role=status): anuncia el resultado a lectores de pantalla.
+    mostrarAviso('Contenido bloqueado');
   } finally {
     confirmar.disabled = false;
     confirmar.removeAttribute('aria-busy');
@@ -401,12 +431,15 @@ function setupAdmin() {
     });
   }
 
-  // Al cambiar de vista, el item "Bloqueos" deja de estar activo.
+  // Al cambiar de vista, el item "Bloqueos" (y el botón de cuenta) dejan de
+  // estar activos.
   const botonFavoritos = document.getElementById('btn-favoritos');
   if (botonFavoritos) botonFavoritos.addEventListener('click', desactivarBotonAdmin);
   document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
     btn.addEventListener('click', desactivarBotonAdmin);
   });
+  // La X de la hoja también abandona la vista: lo hace globo.js desde
+  // `cerrarPanel()` (registro.js), que llama a `desactivarBotonAdmin`.
 }
 
-export { crearBotonBloquear, setupAdmin };
+export { crearBotonBloquear, desactivarBotonAdmin, setupAdmin };

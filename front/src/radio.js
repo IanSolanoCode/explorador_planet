@@ -6,6 +6,17 @@ import { API_BASE } from './utils.js';
 
 let controladorAbort = null;
 
+// Etiquetas de la emisora (§8): hasta 2, sin vacías ni repetidas. La API puede
+// omitirlas o enviar otro tipo; nunca se inventan valores.
+function normalizarTags(tags) {
+  if (!Array.isArray(tags)) return [];
+  const limpios = tags
+    .filter((tag) => typeof tag === 'string')
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+  return [...new Set(limpios)].slice(0, 2);
+}
+
 /**
  * Carga las emisoras de radio para un país dado (por su código ISO-2).
  * Usa AbortController para cancelar peticiones viejas.
@@ -49,6 +60,7 @@ async function cargarRadio(iso2) {
       nombre: st.name || 'Sin nombre',
       streamUrl: st.streamUrl || st.url || '',
       logo: st.logo || '',
+      tags: normalizarTags(st.tags),
     }));
     
     // Filtrar solo aquellas con streamUrl válido (no vacío)

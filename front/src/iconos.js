@@ -35,6 +35,22 @@ export function iconoCorazon(activo, size = 20) {
     : trazos(crearSvg(size), [{ d, stroke: 'currentColor', sw: 2 }]);
 }
 
+// Escudo: estado de administrador en el menú de cuenta. Decorativo en el
+// encabezado; en el ítem "Bloqueos" hereda el color del texto.
+export function iconoEscudo(size = 20) {
+  return trazos(crearSvg(size), [
+    { d: 'M12 3l7 3v5.2c0 4.3-2.9 8-7 9.8-4.1-1.8-7-5.5-7-9.8V6l7-3z', stroke: 'currentColor', sw: 2 },
+  ]);
+}
+
+// Salir: puerta abierta con flecha hacia fuera (ítem "Salir").
+export function iconoSalir(size = 20) {
+  return trazos(crearSvg(size), [
+    { d: 'M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4', stroke: 'currentColor', sw: 2 },
+    { d: 'M4 12h10M10 8l4 4-4 4', stroke: 'currentColor', sw: 2 },
+  ]);
+}
+
 export function iconoPausa(size = 20) {
   return trazos(crearSvg(size), [{ d: 'M7 5h3v14H7zM14 5h3v14h-3z', fill: 'currentColor' }]);
 }
@@ -53,16 +69,17 @@ export function iconoPantallaCompleta(size = 20) {
   ]);
 }
 
-// Candado: acción "Bloquear" de las tarjetas (solo administración).
-export function iconoBloquear(size = 20) {
-  return trazos(crearSvg(size), [
-    { d: 'M6 11h12v9H6z', stroke: 'currentColor', sw: 2 },
-    { d: 'M9 11V8a3 3 0 0 1 6 0v3', stroke: 'currentColor', sw: 2 },
-  ]);
-}
-
 export function iconoCerrar(size = 20) {
   return trazos(crearSvg(size), [{ d: 'M6 6l12 12M18 6L6 18', stroke: 'currentColor', sw: 2 }]);
+}
+
+// Globo terráqueo: estado vacío del panel (§5.3).
+export function iconoGlobo(size = 24) {
+  return trazos(crearSvg(size), [
+    { d: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20', stroke: 'currentColor', sw: 2 },
+    { d: 'M2 12h20', stroke: 'currentColor', sw: 2 },
+    { d: 'M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20', stroke: 'currentColor', sw: 2 },
+  ]);
 }
 
 export function iconoMinimizar(size = 20) {

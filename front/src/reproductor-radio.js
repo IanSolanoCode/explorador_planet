@@ -10,12 +10,15 @@ import {
   crearBotonMinimizar,
   aplicarMinimizado,
   alternarMinimizado,
+  actualizarCorazonReproductor,
 } from './reproductor-ui.js';
 import { crearControlVolumen } from './control-volumen.js';
-import { iconoPausa, iconoPlay, iconoDetener } from './iconos.js';
+import { iconoPausa, iconoPlay } from './iconos.js';
 
 let audioActual = null;
-let emisoraActual = null; // { nombre, url, logo } que suena ahora
+// Item que suena ahora, con la forma que usa el corazón del reproductor:
+// { type, itemId, name, country, streamUrl, logo }.
+let emisoraActual = null;
 let reproductorEls = null; // referencias al mini reproductor fijo
 
 // Construye una sola vez el reproductor fijo y guarda sus referencias.
@@ -24,11 +27,15 @@ function crearReproductor() {
 
   const contenedor = document.createElement('section');
   contenedor.id = 'radio-player';
-  contenedor.className = 'reproductor';
+  contenedor.className = 'reproductor reproductor--radio';
   contenedor.hidden = true; // Oculto hasta que haya una emisora.
   contenedor.setAttribute('aria-label', 'Reproductor de radio');
 
+  // Media: la ficha de logo de 72 px ocupa el lugar del vídeo de la TV (§5.5).
+  const media = document.createElement('div');
+  media.className = 'reproductor-media';
   const logo = crearLogoEmisora('', 'reproductor-logo');
+  media.appendChild(logo);
 
   const info = document.createElement('div');
   info.className = 'reproductor-info';
@@ -40,6 +47,7 @@ function crearReproductor() {
   estado.className = 'reproductor-estado';
   estado.setAttribute('aria-live', 'polite');
 
+  // Controles de reproducción: corazón (C1), pausa y volumen.
   const controles = document.createElement('div');
   controles.className = 'reproductor-controles';
 
@@ -62,30 +70,46 @@ function crearReproductor() {
     },
   });
 
-  const btnDetener = document.createElement('button');
-  btnDetener.type = 'button';
-  btnDetener.className = 'btn-control btn-detener reproductor-detener';
-  btnDetener.setAttribute('aria-label', 'Detener');
-  btnDetener.appendChild(iconoDetener(20));
-  btnDetener.addEventListener('click', detenerAudio);
-
   // Minimizar y cerrar: se crean aquí para compartir el estado minimizado.
   const btnMinimizar = crearBotonMinimizar(() => alternarMinimizado(contenedor, btnMinimizar));
   const btnCerrar = crearBotonCerrar(detenerAudio);
+
+  // Acciones del dock, a la derecha de los controles (§5.5). La X ya cierra,
+  // así que no hay botón "Detener" separado.
+  const acciones = document.createElement('div');
+  acciones.className = 'reproductor-acciones';
+  acciones.appendChild(btnMinimizar);
+  acciones.appendChild(btnCerrar);
+
+  // La barra agrupa controles y acciones. En el dock ancho (≥1024) el CSS la
+  // disuelve con `display: contents` para que sus hijos entren en la rejilla
+  // horizontal de §5.5; en móvil es una sola fila flexible.
+  const barra = document.createElement('div');
+  barra.className = 'reproductor-barra';
+  barra.appendChild(controles);
+  barra.appendChild(acciones);
 
   info.appendChild(nombre);
   info.appendChild(estado);
   controles.appendChild(btnPausa);
   controles.appendChild(controlVolumen.envoltorio);
-  controles.appendChild(btnDetener);
-  controles.appendChild(btnMinimizar);
-  contenedor.appendChild(logo);
+  contenedor.appendChild(media);
   contenedor.appendChild(info);
-  contenedor.appendChild(controles);
-  contenedor.appendChild(btnCerrar);
+  contenedor.appendChild(barra);
   document.body.appendChild(contenedor);
 
-  reproductorEls = { contenedor, logo, nombre, estado, btnPausa, controlVolumen, btnDetener, btnMinimizar, btnCerrar };
+  reproductorEls = {
+    contenedor,
+    media,
+    logo,
+    nombre,
+    estado,
+    controles,
+    btnPausa,
+    controlVolumen,
+    btnMinimizar,
+    btnCerrar,
+  };
   // La TV se detiene mediante este registro, sin importar su módulo.
   registrarDetenedor('radio', detenerAudio);
 
@@ -108,11 +132,12 @@ function actualizarLogoReproductor(urlLogo) {
   const nuevo = crearLogoEmisora(urlLogo, 'reproductor-logo');
   // Se busca en el DOM porque el logo anterior pudo ser reemplazado por el
   // emoji tras un error de carga (y ya no estaría enlazado a reproductorEls).
-  const anterior = reproductorEls.contenedor.querySelector('.reproductor-logo');
+  // El logo vive siempre dentro de `.reproductor-media`.
+  const anterior = reproductorEls.media.querySelector('.reproductor-logo');
   if (anterior) {
     anterior.replaceWith(nuevo);
   } else {
-    reproductorEls.contenedor.prepend(nuevo);
+    reproductorEls.media.appendChild(nuevo);
   }
   reproductorEls.logo = nuevo;
 }
@@ -139,14 +164,29 @@ function cerrarVolumen() {
   if (reproductorEls) reproductorEls.controlVolumen.cerrar();
 }
 
+// Pinta el botón de reproducción de una tarjeta (§5.4, C2): la tarjeta que
+// suena muestra pausa (o play si está en pausa) y la etiqueta accesible acorde.
+// El borde acento de la tarjeta lo controla la clase `.activa`, no este botón.
+function pintarBotonTarjeta(boton, activa) {
+  if (!boton) return;
+  const pausada = !audioActual || audioActual.paused;
+  const nombre = boton.dataset.nombre || 'contenido';
+  boton.textContent = '';
+  boton.appendChild(activa && !pausada ? iconoPausa(20) : iconoPlay(20));
+  boton.setAttribute('aria-current', activa ? 'true' : 'false');
+  boton.setAttribute('aria-label', activa
+    ? `${pausada ? 'Reanudar' : 'Pausar'} ${nombre}`
+    : `Reproducir ${nombre}`);
+}
+
 // Marca en la lista la emisora que está sonando (por URL del stream).
-// Se limita a la lista de radio: la de TV reutiliza clases de tarjeta.
+// Recorre radio (panel y favoritos) y deja que la TV marque sus propias fichas.
 function marcarEmisoraActiva() {
-  document.querySelectorAll('.emisoras:not(.canales):not(.favoritos) .emisora').forEach((li) => {
-    const activa = !!(emisoraActual && li.dataset.url === emisoraActual.url);
+  document.querySelectorAll('.emisoras .emisora').forEach((li) => {
+    if (li.classList.contains('canal')) return; // La TV tiene su marcador.
+    const activa = !!(emisoraActual && li.dataset.url === emisoraActual.streamUrl);
     li.classList.toggle('activa', activa);
-    const boton = li.querySelector('.emisora-boton');
-    if (boton) boton.setAttribute('aria-current', activa ? 'true' : 'false');
+    pintarBotonTarjeta(li.querySelector('.btn-reproducir'), activa);
   });
 }
 
@@ -171,11 +211,10 @@ function alternarPausa() {
 
 /**
  * Reproduce una emisora en el <audio> del mini reproductor.
- * @param {string} streamUrl - URL del stream de audio
- * @param {string} nombre - Nombre de la emisora (recortado)
- * @param {string} logo - URL del logo (puede venir vacía)
+ * @param {Object} item - { type:'radio', itemId, name, country, streamUrl, logo }
+ *   Se guarda completo para que el corazón del reproductor sepa qué alternar.
  */
-function reproducirEmisora(streamUrl, nombre, logo) {
+function reproducirEmisora(item = {}) {
   crearReproductor();
   detenerRegistrado('tv'); // Solo puede sonar radio o TV, no ambas.
 
@@ -189,13 +228,21 @@ function reproducirEmisora(streamUrl, nombre, logo) {
     if (anterior.parentNode) anterior.parentNode.removeChild(anterior);
   }
 
-  emisoraActual = { nombre, url: streamUrl, logo: logo || '' };
+  emisoraActual = {
+    type: 'radio',
+    itemId: item.itemId != null ? String(item.itemId) : null,
+    name: item.name || '',
+    country: item.country || '',
+    streamUrl: item.streamUrl || '',
+    logo: item.logo || '',
+  };
 
   reproductorEls.contenedor.hidden = false;
-  reproductorEls.nombre.textContent = nombre;
+  reproductorEls.nombre.textContent = emisoraActual.name;
   // Hereda la preferencia minimizada compartida (no se resetea al cambiar).
   aplicarMinimizado(reproductorEls.contenedor, reproductorEls.btnMinimizar, cerrarVolumen);
-  actualizarLogoReproductor(logo);
+  actualizarLogoReproductor(emisoraActual.logo);
+  actualizarCorazonReproductor(reproductorEls.controles, emisoraActual);
   setEstadoReproductor('conectando');
   marcarEmisoraActiva();
 
@@ -223,10 +270,16 @@ function reproducirEmisora(streamUrl, nombre, logo) {
     actualizarBotonPausa();
   });
 
-  audio.addEventListener('play', actualizarBotonPausa);
-  audio.addEventListener('pause', actualizarBotonPausa);
+  audio.addEventListener('play', () => {
+    actualizarBotonPausa();
+    marcarEmisoraActiva();
+  });
+  audio.addEventListener('pause', () => {
+    actualizarBotonPausa();
+    marcarEmisoraActiva();
+  });
 
-  audio.src = streamUrl;
+  audio.src = emisoraActual.streamUrl;
   document.body.appendChild(audio);
   audioActual = audio;
 
@@ -254,7 +307,13 @@ function reproducirEmisora(streamUrl, nombre, logo) {
 // Permite a la administración comprobar que el contenido a bloquear es
 // justo el que suena antes de detenerlo.
 function urlRadioSonando() {
-  return emisoraActual ? emisoraActual.url : '';
+  return emisoraActual ? emisoraActual.streamUrl : '';
+}
+
+// Item completo en reproducción (null si no hay radio sonando). El panel de
+// bloqueos lo usa para coincidir por tipo e identificador (§5.8).
+function itemRadioSonando() {
+  return emisoraActual;
 }
 
 // El control de volumen de TV comparte el mismo valor con la radio.
@@ -283,6 +342,9 @@ function detenerAudio() {
   marcarEmisoraActiva();
 
   if (reproductorEls) {
+    // El corazón se reconstruye en la próxima reproducción; oculto no se puede
+    // pulsar, pero se limpia para no dejar el item anterior en el DOM.
+    actualizarCorazonReproductor(reproductorEls.controles, null);
     reproductorEls.contenedor.hidden = true;
     setEstadoReproductor('inactivo');
     // Limpia la clase minimizado (la X ya reseteó la preferencia).
@@ -298,6 +360,8 @@ export {
   reproducirEmisora,
   detenerAudio,
   marcarEmisoraActiva,
+  alternarPausa,
   ajustarVolumenAudio,
   urlRadioSonando,
+  itemRadioSonando,
 };

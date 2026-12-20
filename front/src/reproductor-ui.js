@@ -2,10 +2,11 @@
 // por Escape. El estado minimizado es único y compartido entre radio y TV.
 
 import { escribirEstado, leerEstado } from './estado.js';
-import { detenerRegistrado } from './registro.js';
+import { detenerRegistrado, crearCorazonFavorito } from './registro.js';
 import { iconoCerrar, iconoMinimizar } from './iconos.js';
 
-// Botón X que cierra el reproductor. Se coloca como overlay en una esquina.
+// Botón X que cierra el reproductor. Vive en la fila de acciones; en pantalla
+// completa el CSS lo saca a la esquina superior derecha.
 export function crearBotonCerrar(alCerrar) {
   const boton = document.createElement('button');
   boton.type = 'button';
@@ -52,6 +53,23 @@ export function aplicarMinimizado(contenedor, btnMinimizar, alMinimizar) {
 export function alternarMinimizado(contenedor, btnMinimizar) {
   escribirEstado('reproductorMinimizado', !leerEstado('reproductorMinimizado'));
   aplicarMinimizado(contenedor, btnMinimizar);
+}
+
+// Corazón del reproductor expandido (C1). Se recrea al cambiar de item para
+// que el clic apunte siempre al contenido que suena: la fábrica la registra
+// favoritos y guarda el item en su WeakMap. En minimizado lo oculta el CSS
+// (§5.5: la franja no lleva corazón). Devuelve el botón creado o null.
+export function actualizarCorazonReproductor(controles, item) {
+  const anterior = controles.querySelector('.reproductor-favorito');
+  if (anterior) anterior.remove();
+  if (!item) return null;
+
+  const corazon = crearCorazonFavorito(item);
+  if (!corazon) return null;
+  corazon.classList.add('reproductor-favorito');
+  // Primero del grupo de controles: [♥][pausa][volumen] (§5.5).
+  controles.prepend(corazon);
+  return corazon;
 }
 
 export function hayModalAbierto() {

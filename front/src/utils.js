@@ -51,6 +51,8 @@ export function crearLogoEmisora(urlLogo, clase, tipo = 'radio') {
     img.className = clase;
     img.loading = 'lazy';
     img.alt = ''; // Decorativo: el nombre de la emisora ya está al lado.
+    // Los logos son recursos externos: no enviar el Referer de la app.
+    img.referrerPolicy = 'no-referrer';
     img.addEventListener('error', () => {
       img.replaceWith(respaldo());
     });

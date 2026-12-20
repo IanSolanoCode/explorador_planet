@@ -3,6 +3,19 @@
 
 import { leerEstado } from './estado.js';
 
+// Instancia única de Intl.DisplayNames para rendimiento (C7).
+let _displayNames = null;
+function getDisplayNames() {
+  if (!_displayNames) {
+    try {
+      _displayNames = new Intl.DisplayNames(['es'], { type: 'region' });
+    } catch {
+      _displayNames = null;
+    }
+  }
+  return _displayNames;
+}
+
 // Países sin código válido en ISO_A2 ni en WB_A2
 const ISO2_EXCEPTIONS = { Norway: 'NO' };
 
@@ -14,6 +27,29 @@ export function getIso2(props) {
   if (esCodigoValido(props.ISO_A2)) return props.ISO_A2;
   if (esCodigoValido(props.WB_A2)) return props.WB_A2;
   return ISO2_EXCEPTIONS[props.ADMIN] || '';
+}
+
+export function getNombrePais(props) {
+  // 1) Intl.DisplayNames con respaldo al nombre del GeoJSON
+  const display = getDisplayNames();
+  if (display) {
+    try {
+      const nombre = display.format(props.ADMIN);
+      if (typeof nombre === 'string' && nombre.trim()) return nombre.trim();
+    } catch {
+      // ignored
+    }
+  }
+  // 2) Excepciones explícitas (también las usamos en el mapa de categorías)
+  const excepciones = {
+    XK: 'Kosovo',
+    // 'Northern Cyprus' also known as 'Cyprus del Norte' con código -99
+    'Cyprus': 'Chipre del Norte',  // cuando el API devuelve 'Cyprus' con -99 en WB_A2
+  };
+  const cod = props.ISO_A2 || props.WB_A2 || '';
+  if (excepciones[cod]) return excepciones[cod];
+  // 3) Fallback: nombre del GeoJSON (props.ADMIN) o vacío
+  return props.ADMIN || '';
 }
 
 export function getName(props) {

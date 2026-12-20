@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-  <meta name="theme-color" content="#14151C" />
+  <meta name="theme-color" content="#111318" />
   <title>Explorador Planet</title>
+  <!-- Favicon embebido (data URI): globo simple, sin petición a /favicon.ico ni archivos nuevos. -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Ccircle%20cx='16'%20cy='16'%20r='15'%20fill='%23111318'/%3E%3Cg%20fill='none'%20stroke='%23FFD700'%20stroke-width='2'%3E%3Ccircle%20cx='16'%20cy='16'%20r='9'/%3E%3Cellipse%20cx='16'%20cy='16'%20rx='4'%20ry='9'/%3E%3Cpath%20d='M7%2016h18'/%3E%3C/g%3E%3C/svg%3E" />
   <script>
     // Fija el tema antes de pintar para evitar parpadeo. Sin dependencias.
     try {
@@ -27,30 +29,56 @@
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="currentColor"/></svg>
       </button>
       <div id="cuenta" class="cuenta">
-        <button id="btn-cuenta" class="btn-cuenta" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Entrar">
+        <button id="btn-cuenta" class="btn-cuenta" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Cuenta">
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6v1H4z" fill="currentColor"/></svg>
-          <span id="cuenta-nombre" class="cuenta-nombre">Entrar</span>
         </button>
-        <div id="menu-cuenta" class="cuenta-menu" role="menu" hidden>
-          <!-- Nombre visible en el menú cuando el botón es solo icono (<480px).
-               Es informativo, no un menuitem: la acción sigue en el botón. -->
-          <p id="menu-cuenta-nombre" class="cuenta-menu-nombre" role="presentation" hidden></p>
-          <button id="btn-bloqueos" class="cuenta-item" type="button" role="menuitem" hidden>Bloqueos</button>
-          <button id="btn-salir" class="cuenta-item" type="button" role="menuitem">Salir</button>
+        <div id="menu-cuenta" class="cuenta-menu" hidden>
+          <!-- Encabezado informativo: no es un ítem del menú, no es enfocable y
+               no participa en la navegación. El nombre accesible del menú sale
+               de aquí; el escudo es decorativo y el estado de administrador se
+               anuncia además en texto solo para lectores de pantalla. -->
+          <p id="menu-cuenta-cabecera" class="cuenta-menu-cabecera" hidden>
+            <span class="cuenta-menu-escudo" aria-hidden="true"></span>
+            <span id="menu-cuenta-nombre" class="cuenta-menu-nombre"></span>
+            <span class="cuenta-menu-admin solo-lectores">administrador</span>
+          </p>
+          <button id="btn-menu-favoritos" class="cuenta-item" type="button">Mis favoritos</button>
+          <button id="btn-bloqueos" class="cuenta-item" type="button">Bloqueos</button>
+          <button id="btn-salir" class="cuenta-item" type="button">Salir</button>
         </div>
       </div>
     </div>
-    <nav id="toolbar" class="segmentado" aria-label="Módulo">
-      <button class="tab-btn active" data-tab="radio">Radio</button>
-      <button class="tab-btn" data-tab="tv">TV</button>
+    <nav id="toolbar" class="segmentado" aria-label="Tipo de contenido">
+      <button class="tab-btn active" data-tab="radio" aria-pressed="true">Radio</button>
+      <button class="tab-btn" data-tab="tv" aria-pressed="false">TV</button>
     </nav>
   </header>
   <div id="globe"></div>
-  <aside id="sidebar" class="hidden">
-    <div id="country-info" class="hidden">
-      <h3 id="country-name"></h3>
-      <p id="country-code"></p>
+  <!-- Aviso flotante sobre el globo (§5.3). Comparte la celda del globo, no
+       usa `position` y no intercepta gestos (`pointer-events: none`). -->
+  <div id="aviso-pais" class="aviso-pais" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+    <span>Toca un país</span>
+  </div>
+  <!-- La hoja/panel está siempre visible (§3.2, C6). La cabecera se oculta en
+       el estado vacío; el contenido con scroll vive en #country-info. -->
+  <aside id="sidebar" aria-label="Panel del país">
+    <button class="hoja-asa" type="button" aria-expanded="true" aria-label="Plegar panel"></button>
+    <div id="panel-cabecera" class="panel-cabecera" hidden>
+      <div class="panel-titulo">
+        <h3 id="country-name"></h3>
+        <p id="country-code" class="chip-pais" hidden></p>
+      </div>
+      <button class="hoja-cerrar" type="button" aria-label="Cerrar panel">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      </button>
     </div>
+    <div id="country-info"></div>
+    <!-- Región viva de "Mis favoritos" (§5.7): anuncia los borrados sin mover
+         el foco. Vive fuera de #country-info para sobrevivir a los re-render. -->
+    <p id="favoritos-anuncio" class="solo-lectores" aria-live="polite" aria-atomic="true"></p>
+    <!-- Región viva de "Bloqueos" (§5.8): anuncia altas y bajas sin mover el foco. -->
+    <p id="bloqueos-anuncio" class="solo-lectores" aria-live="polite" aria-atomic="true"></p>
   </aside>
   <script type="module" src="/main.js"></script>
 </body>

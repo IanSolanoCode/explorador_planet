@@ -10,14 +10,17 @@ import {
   crearBotonMinimizar,
   aplicarMinimizado,
   alternarMinimizado,
+  actualizarCorazonReproductor,
 } from './reproductor-ui.js';
 import { crearControlVolumen } from './control-volumen.js';
-import { iconoPausa, iconoPlay, iconoDetener, iconoPantallaCompleta } from './iconos.js';
+import { iconoPausa, iconoPlay, iconoPantallaCompleta, iconoLogo } from './iconos.js';
 
 // TV: estado independiente del reproductor de radio.
 let videoActual = null;
 let hlsActual = null;
-let canalActual = null; // { nombre, url } del canal en reproducción
+// Item que suena ahora, con la forma que usa el corazón del reproductor:
+// { type, itemId, name, country, streamUrl, logo }.
+let canalActual = null;
 let reproductorTvEls = null;
 let intentoTv = 0; // invalida arranques asíncronos antiguos (import de hls.js)
 let HlsClase = null; // módulo hls.js cargado bajo demanda
@@ -61,13 +64,27 @@ function cerrarVolumenTv() {
   if (reproductorTvEls) reproductorTvEls.controlVolumen.cerrar();
 }
 
-// Marca en la lista el canal que está sonando (por URL del stream).
+// Pinta el botón de reproducción de una tarjeta de TV (§5.4, C2): la tarjeta
+// que se está reproduciendo muestra pausa (o play si está en pausa).
+function pintarBotonTarjeta(boton, activo) {
+  if (!boton) return;
+  const pausado = !videoActual || videoActual.paused;
+  const nombre = boton.dataset.nombre || 'contenido';
+  boton.textContent = '';
+  boton.appendChild(activo && !pausado ? iconoPausa(20) : iconoPlay(20));
+  boton.setAttribute('aria-current', activo ? 'true' : 'false');
+  boton.setAttribute('aria-label', activo
+    ? `${pausado ? 'Reanudar' : 'Pausar'} ${nombre}`
+    : `Reproducir ${nombre}`);
+}
+
+// Marca en la lista el canal que está sonando (por URL del stream). Incluye
+// las tarjetas de TV de "Mis favoritos", que comparten la clase `.canal`.
 function marcarCanalActivo() {
-  document.querySelectorAll('.canales .canal').forEach((li) => {
-    const activo = !!(canalActual && li.dataset.url === canalActual.url);
+  document.querySelectorAll('.emisoras .emisora.canal').forEach((li) => {
+    const activo = !!(canalActual && li.dataset.url === canalActual.streamUrl);
     li.classList.toggle('activa', activo);
-    const boton = li.querySelector('.canal-boton');
-    if (boton) boton.setAttribute('aria-current', activo ? 'true' : 'false');
+    pintarBotonTarjeta(li.querySelector('.btn-reproducir'), activo);
   });
 }
 
@@ -282,6 +299,24 @@ function crearReproductorTv() {
   const pantalla = document.createElement('div');
   pantalla.className = 'tv-pantalla';
 
+  // Placeholder "En vivo" mientras conecta (§5.5). Es decorativo: el estado
+  // real se anuncia por `.reproductor-estado` (aria-live). Se oculta al
+  // reproducir y en minimizado.
+  const placeholder = document.createElement('div');
+  placeholder.className = 'tv-placeholder';
+  placeholder.setAttribute('aria-hidden', 'true');
+  const iconoPlaceholder = iconoLogo('tv', 24);
+  const textoPlaceholder = document.createElement('span');
+  textoPlaceholder.textContent = 'En vivo';
+  placeholder.appendChild(iconoPlaceholder);
+  placeholder.appendChild(textoPlaceholder);
+
+  // Media: el bloque del vídeo (16:9) o, en su caso, el placeholder.
+  const media = document.createElement('div');
+  media.className = 'reproductor-media';
+  media.appendChild(pantalla);
+  pantalla.appendChild(placeholder);
+
   const info = document.createElement('div');
   info.className = 'reproductor-info';
 
@@ -292,6 +327,7 @@ function crearReproductorTv() {
   estado.className = 'reproductor-estado';
   estado.setAttribute('aria-live', 'polite');
 
+  // Controles de reproducción: corazón (C1), pausa y volumen.
   const controles = document.createElement('div');
   controles.className = 'reproductor-controles';
 
@@ -331,35 +367,33 @@ function crearReproductorTv() {
   // Sin ninguna vía de pantalla completa (algunos navegadores), no se ofrece.
   if (!soportaPantallaCompleta()) btnPantalla.hidden = true;
 
-  const btnDetener = document.createElement('button');
-  btnDetener.type = 'button';
-  btnDetener.className = 'btn-control btn-detener reproductor-detener';
-  btnDetener.setAttribute('aria-label', 'Detener');
-  btnDetener.title = 'Detener';
-  btnDetener.appendChild(iconoDetener(20));
-  btnDetener.addEventListener('click', detenerTv);
-
   // Minimizar y cerrar: comparten la preferencia minimizada con la radio.
   const btnMinimizar = crearBotonMinimizar(() => alternarMinimizado(contenedor, btnMinimizar));
   const btnCerrar = crearBotonCerrar(detenerTv);
+
+  // Acciones del dock, a la derecha (§5.5). La X ya cierra, así que no hay
+  // botón "Detener" separado.
+  const acciones = document.createElement('div');
+  acciones.className = 'reproductor-acciones';
+  acciones.appendChild(btnPantalla);
+  acciones.appendChild(btnMinimizar);
+  acciones.appendChild(btnCerrar);
+
+  // En el dock ancho (≥1024) el CSS disuelve la barra (`display: contents`)
+  // para entrar en la rejilla horizontal de §5.5; en móvil es una fila flex.
+  const barra = document.createElement('div');
+  barra.className = 'reproductor-barra';
+  barra.appendChild(controles);
+  barra.appendChild(acciones);
 
   info.appendChild(nombre);
   info.appendChild(estado);
   controles.appendChild(btnPausa);
   controles.appendChild(controlVolumen.envoltorio);
-  controles.appendChild(btnPantalla);
-  controles.appendChild(btnDetener);
-  controles.appendChild(btnMinimizar);
-  // Marco del vídeo: agrupa la pantalla y la X para que esta quede anclada a
-  // la esquina real del vídeo, no a la del dock (que puede ser más ancho).
-  const marco = document.createElement('div');
-  marco.className = 'tv-marco';
-  marco.appendChild(pantalla);
-  marco.appendChild(btnCerrar);
 
-  contenedor.appendChild(marco);
+  contenedor.appendChild(media);
   contenedor.appendChild(info);
-  contenedor.appendChild(controles);
+  contenedor.appendChild(barra);
   document.body.appendChild(contenedor);
 
   // Con la miniatura (minimizado), un toque fuera de los botones expande.
@@ -385,7 +419,7 @@ function crearReproductorTv() {
   });
   contenedor.addEventListener('pointerdown', (evento) => {
     if (!pantallaCompletaActiva(contenedor)) return;
-    if (evento.target.closest('.reproductor-controles, .reproductor-cerrar')) {
+    if (evento.target.closest('.reproductor-barra')) {
       mostrarControlesPantallaCompleta();
     }
   });
@@ -402,13 +436,15 @@ function crearReproductorTv() {
 
   reproductorTvEls = {
     contenedor,
+    media,
     pantalla,
+    placeholder,
     nombre,
     estado,
+    controles,
     btnPausa,
     controlVolumen,
     btnPantalla,
-    btnDetener,
     btnMinimizar,
     btnCerrar,
   };
@@ -441,6 +477,8 @@ function limpiarReproductorTv() {
 
   canalActual = null;
   marcarCanalActivo();
+  // El corazón apuntaba al canal anterior; la próxima reproducción lo recrea.
+  if (reproductorTvEls) actualizarCorazonReproductor(reproductorTvEls.controles, null);
 }
 
 function detenerTv() {
@@ -484,22 +522,32 @@ function intentarReproducirVideo(video) {
 /**
  * Reproduce un canal de TV.
  * Orden: hls.js si está soportado; si no, HLS nativo; si no, error claro.
- * @param {string} streamUrl - URL del stream
- * @param {string} nombre - Nombre del canal
+ * @param {Object} item - { type:'tv', itemId, name, country, streamUrl, logo }
+ *   Se guarda completo para que el corazón del reproductor sepa qué alternar.
  */
-async function reproducirCanal(streamUrl, nombre) {
+async function reproducirCanal(item = {}) {
   crearReproductorTv();
   detenerRegistrado('radio'); // Solo un reproductor activo a la vez.
 
   limpiarReproductorTv();
   const intento = ++intentoTv;
 
-  canalActual = { nombre, url: streamUrl };
+  canalActual = {
+    type: 'tv',
+    itemId: item.itemId != null ? String(item.itemId) : null,
+    name: item.name || '',
+    country: item.country || '',
+    streamUrl: item.streamUrl || '',
+    logo: item.logo || '',
+  };
+  const streamUrl = canalActual.streamUrl;
+
   reproductorTvEls.contenedor.hidden = false;
   reproductorTvEls.contenedor.classList.remove('controles-ocultos');
-  reproductorTvEls.nombre.textContent = nombre;
+  reproductorTvEls.nombre.textContent = canalActual.name;
   // Hereda la preferencia minimizada compartida (no se resetea al cambiar).
   aplicarMinimizado(reproductorTvEls.contenedor, reproductorTvEls.btnMinimizar);
+  actualizarCorazonReproductor(reproductorTvEls.controles, canalActual);
   setEstadoTv('conectando');
   marcarCanalActivo();
 
@@ -532,10 +580,12 @@ async function reproducirCanal(streamUrl, nombre) {
 
   video.addEventListener('play', () => {
     actualizarBotonPausaTv();
+    marcarCanalActivo();
     programarOcultadoControles();
   });
   video.addEventListener('pause', () => {
     actualizarBotonPausaTv();
+    marcarCanalActivo();
     // En pausa los controles quedan siempre visibles.
     limpiarTemporizadorControles();
     if (reproductorTvEls) reproductorTvEls.contenedor.classList.remove('controles-ocultos');
@@ -594,8 +644,22 @@ async function reproducirCanal(streamUrl, nombre) {
 // Permite a la administración comprobar que el contenido a bloquear es
 // justo el que suena antes de detenerlo.
 function urlTvSonando() {
-  return canalActual ? canalActual.url : '';
+  return canalActual ? canalActual.streamUrl : '';
+}
+
+// Item completo en reproducción (null si no hay TV sonando). El panel de
+// bloqueos lo usa para coincidir por tipo e identificador (§5.8).
+function itemTvSonando() {
+  return canalActual;
 }
 
 // Se registra dentro de crearReproductorTv(), que llama init().
-export { crearReproductorTv, reproducirCanal, detenerTv, marcarCanalActivo, urlTvSonando };
+export {
+  crearReproductorTv,
+  reproducirCanal,
+  detenerTv,
+  marcarCanalActivo,
+  alternarPausaTv,
+  urlTvSonando,
+  itemTvSonando,
+};

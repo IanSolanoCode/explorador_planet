@@ -10,7 +10,8 @@ function aplicar(tema) {
   document.documentElement.dataset.theme = tema;
 
   const meta = metaTheme();
-  if (meta) meta.content = tema === 'dark' ? '#14151C' : '#F4F4EF';
+  // Debe coincidir con --fondo de tokens.css en cada tema.
+  if (meta) meta.content = tema === 'dark' ? '#111318' : '#F5F7FA';
 
   const boton = document.getElementById('btn-tema');
   if (boton) boton.setAttribute('aria-label', tema === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');

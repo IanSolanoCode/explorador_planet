@@ -1,71 +1,124 @@
 /* ==========================================================================
-   reproductor.css — dock de radio y TV (tarjeta oscura fija en ambos temas).
-   El reproductor vive en el área "reproductor" de la cuadrícula de body
-   (ver layout.css); aquí se define su contenido y el estado minimizado.
+   reproductor.css — dock de radio y TV (tarjeta oscura en ambos temas).
+   Estructura común (§5.5): `.reproductor-media` (vídeo/logo) · `.reproductor-info`
+   (nombre + estado) · `.reproductor-barra` (controles + acciones). En móvil la
+   barra es una fila flexible; a partir de 1024 px se disuelve con
+   `display: contents` para entrar en la rejilla horizontal de §5.5.
+   El layout del dock (fila propia en móvil, sobre el globo en escritorio) vive
+   en layout.css; aquí se define su contenido y el estado minimizado.
    ========================================================================== */
 
-/* --- Contenedor común (dock) --- */
+/* --- Contenedor común --- */
 .reproductor {
   background: var(--rep-bg);
   border-top: 1px solid var(--rep-borde);
-  padding: var(--esp-2) var(--esp-3);
+  padding: var(--esp-2) var(--esp-4);
   padding-bottom: calc(var(--esp-2) + env(safe-area-inset-bottom, 0px));
   display: grid;
   gap: var(--esp-2);
   align-items: center;
+  min-width: 0;
   color: var(--rep-texto);
 }
 
-/* Radio expandida: [logo | nombre/estado | cerrar] + [controles]. */
-#radio-player.reproductor {
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  grid-template-areas:
-    "logo info cerrar"
-    "controles controles controles";
-}
-
-/* TV expandida: [marco: vídeo + X] + info + controles. El marco mide lo mismo
-   que el vídeo, así la X queda siempre en la esquina real de la pantalla y no
-   flota en el hueco vacío cuando el vídeo no llena el ancho (escritorio o
-   móvil apaisado). */
+/* TV móvil: vídeo a ancho completo, debajo nombre/estado y la barra. */
 .reproductor--tv {
-  position: relative;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
-    "pantalla"
+    "media"
     "info"
-    "controles";
+    "barra";
 }
 
-.tv-marco {
-  grid-area: pantalla;
-  position: relative;
-  justify-self: center;
-  width: min(100%, calc(32dvh * 1.7778));
-  max-width: 100%;
-  aspect-ratio: 16 / 9;
+/* Radio móvil: logo de 72 junto al nombre y la barra debajo. */
+.reproductor--radio {
+  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-areas:
+    "media info"
+    "barra barra";
 }
 
-.reproductor--tv:not(.minimizado) .reproductor-cerrar {
-  position: absolute;
-  top: var(--esp-2);
-  right: var(--esp-2);
-  z-index: 2;
-}
-
-/* --- Áreas --- */
-.reproductor-logo { grid-area: logo; }
-.tv-pantalla { grid-area: pantalla; }
+/* --- Áreas comunes --- */
+.reproductor-media { grid-area: media; min-width: 0; }
 .reproductor-info { grid-area: info; min-width: 0; }
-.reproductor-controles { grid-area: controles; min-width: 0; }
-.reproductor-cerrar { grid-area: cerrar; }
+.reproductor-barra { grid-area: barra; min-width: 0; }
 
-/* --- Logo de radio --- */
-.reproductor-logo {
-  width: 44px;
-  height: 44px;
+.reproductor-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* 4 px: a 320 px entran los seis botones de 44 (264 + 4 gaps + 16 de
+     separación entre grupos = 284 ≤ 288 de contenido). */
+  gap: var(--esp-1);
+}
+
+.reproductor-controles,
+.reproductor-acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+/* --- Media: vídeo (TV) --- */
+.reproductor--tv .reproductor-media { width: 100%; }
+
+.tv-pantalla {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  /* §3.2: el vídeo móvil nunca pasa de 28dvh; en ventanas bajas, 22dvh. */
+  max-height: 28dvh;
+  background: #000;
   border-radius: var(--radio-s);
-  object-fit: cover;
+  overflow: hidden;
+}
+
+.tv-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/* Placeholder "En vivo" (§5.5): solo mientras conecta. Es decorativo; el
+   estado real se anuncia por `.reproductor-estado`. */
+.tv-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-1);
+  background: var(--rep-superficie);
+  color: var(--rep-texto-2);
+  font-size: var(--fs-12);
+  line-height: var(--lh-16);
+  font-weight: var(--fw-600);
+}
+
+.reproductor[data-estado="conectando"] .tv-placeholder { display: flex; }
+
+.tv-placeholder svg {
+  width: 24px;
+  height: 24px;
+  color: var(--acento-icono);
+}
+
+/* --- Media: logo (radio) --- */
+.reproductor--radio .reproductor-media {
+  width: 72px;
+  height: 72px;
+}
+
+.reproductor-logo {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radio-s);
+  object-fit: contain;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -76,8 +129,8 @@
 }
 
 .reproductor-logo svg {
-  width: 22px;
-  height: 22px;
+  width: 32px;
+  height: 32px;
 }
 
 /* --- Información (nombre con elipsis + estado) --- */
@@ -88,8 +141,9 @@
 }
 
 .reproductor-nombre {
-  font-size: var(--fs-14);
-  font-weight: var(--fw-600);
+  font-size: var(--fs-16);
+  line-height: var(--lh-22);
+  font-weight: var(--fw-700);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -97,31 +151,8 @@
 
 .reproductor-estado {
   font-size: var(--fs-12);
+  line-height: var(--lh-16);
   color: var(--rep-texto-2);
-}
-
-/* --- Pantalla de TV: rellena el marco 16:9 (el alto máximo lo fija el marco) --- */
-.tv-pantalla {
-  width: 100%;
-  height: 100%;
-  background: #000;
-  border-radius: var(--radio-s);
-  overflow: hidden;
-}
-
-.tv-video {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  background: #000;
-}
-
-/* --- Controles: cuadrícula flexible que no se desborda --- */
-.reproductor-controles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-2);
 }
 
 /* --- Volumen: botón + barra vertical emergente ---
@@ -145,7 +176,7 @@
   background: var(--rep-bg); /* 100 % opaco: contraste estable sobre vídeo/globo */
   border: 1px solid var(--rep-borde);
   border-radius: var(--radio-m);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--sombra-flotante);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -305,10 +336,12 @@ html[data-volumen='no'] .volumen-popover {
   }
 }
 
+/* --- Botones del dock --- */
 .btn-control {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -332,6 +365,7 @@ html[data-volumen='no'] .volumen-popover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -350,38 +384,87 @@ html[data-volumen='no'] .volumen-popover {
   border-color: var(--rep-texto-2);
 }
 
-/* --- Estado minimizado (fila delgada en el mismo dock) ---
-   El <video> de TV NO se destruye: sigue dentro de .tv-pantalla como
-   miniatura de 96px. Solo se ocultan los controles secundarios. */
-.reproductor.minimizado .reproductor-logo,
+/* Corazón del reproductor (C1): mismo control de 44 que el de la tarjeta, pero
+   con la superficie oscura del dock. Contorno cuando no es favorito y relleno
+   acento-icono cuando lo es (§5.5); no usa el fondo dorado de la tarjeta. */
+.reproductor-favorito.btn-favorito {
+  background: var(--rep-superficie);
+  border-color: var(--rep-borde);
+  color: var(--rep-texto);
+}
+
+.reproductor-favorito.btn-favorito.activo {
+  background: var(--rep-superficie);
+  border-color: var(--rep-borde);
+  color: var(--acento-icono);
+}
+
+/* --- Estado minimizado (franja de 64, misma pieza en radio y TV) ---
+   El <video> de TV NO se destruye: sigue vivo dentro de `.tv-pantalla` como
+   miniatura de 96×54 si cabe. Solo se ocultan los controles secundarios. */
+.reproductor.minimizado {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "media info controles acciones";
+  gap: var(--esp-2);
+  padding: 4px var(--esp-4);
+  padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  min-height: 64px;
+  align-items: center;
+}
+
+/* En minimizado la barra desaparece como caja: sus hijos son celdas del dock
+   (pausa en "controles", expandir/X en "acciones"). */
+.reproductor.minimizado .reproductor-barra { display: contents; }
+.reproductor.minimizado .reproductor-controles { grid-area: controles; }
+.reproductor.minimizado .reproductor-acciones { grid-area: acciones; }
+
+/* La rejilla del dock expandido (≥1024) coloca cada celda con su propio
+   `align-self` (`info`/`acciones` arriba, `controles` abajo) porque ocupa dos
+   filas. Esa alineación llega al estado minimizado, donde las cinco piezas
+   comparten una sola fila de 54 px dentro de la franja de 64: el nombre queda
+   pegado arriba y la pausa cae ~10 px. En minimizado se anula y todo se
+   centra en el eje vertical, sin tocar el expandido. */
+.reproductor.minimizado .reproductor-media,
+.reproductor.minimizado .reproductor-info,
+.reproductor.minimizado .reproductor-controles,
+.reproductor.minimizado .reproductor-acciones {
+  align-self: center;
+}
+
 .reproductor.minimizado .reproductor-estado,
 .reproductor.minimizado .volumen-control,
-.reproductor.minimizado .reproductor-detener,
-.reproductor.minimizado .reproductor-pantalla {
+.reproductor.minimizado .reproductor-pantalla,
+.reproductor.minimizado .reproductor-favorito,
+.reproductor.minimizado .tv-placeholder {
   display: none;
 }
 
-#radio-player.reproductor.minimizado {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas: "info controles cerrar";
+/* Pausa con relleno acento en la franja minimizada (§5.5). */
+.reproductor.minimizado .reproductor-pausa {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--acento-texto);
 }
 
-.reproductor--tv.minimizado {
-  grid-template-columns: 96px minmax(0, 1fr) auto auto;
-  grid-template-areas: "pantalla info controles cerrar";
+.reproductor--radio.minimizado .reproductor-media {
+  width: 36px;
+  height: 36px;
 }
 
-/* Minimizado: el marco desaparece como caja y sus hijos (vídeo y X) vuelven a
-   ser celdas del dock, cada uno en su columna. */
-.reproductor--tv.minimizado .tv-marco {
-  display: contents;
+.reproductor--radio.minimizado .reproductor-logo svg {
+  width: 20px;
+  height: 20px;
+}
+
+.reproductor--tv.minimizado .reproductor-media,
+.reproductor--tv.minimizado .tv-pantalla {
+  width: 96px;
+  height: 54px; /* 16:9 de 96 px */
 }
 
 .reproductor--tv.minimizado .tv-pantalla {
-  justify-self: start;
-  width: 96px;
-  height: 54px; /* 16:9 de 96px */
   aspect-ratio: auto;
+  max-height: none;
 }
 
 .reproductor--tv.minimizado .tv-video {
@@ -389,16 +472,85 @@ html[data-volumen='no'] .volumen-popover {
   height: 54px;
 }
 
+/* A 320 px la miniatura 96×54 no deja nombre útil: solo audio y nombre
+   (§5.5). */
+@media (max-width: 359px) {
+  .reproductor--tv.minimizado .reproductor-media {
+    display: none;
+  }
+}
+
 /* El chevron de minimizar rota para indicar "expandir" cuando está minimizado. */
 .reproductor.minimizado .reproductor-minimizar svg {
   transform: rotate(180deg);
+}
+
+/* --- Dock ancho (≥1024): rejilla horizontal de §5.5 ---
+   [media | info + acciones / controles]. El vídeo mide como máximo 384 px y
+   la barra se disuelve para que controles y acciones sean celdas propias. */
+@media (min-width: 1024px) {
+  .reproductor {
+    padding: var(--esp-4);
+    gap: var(--esp-2) var(--esp-4);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "media info acciones"
+      "media controles controles";
+  }
+
+  .reproductor--radio {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .reproductor-barra { display: contents; }
+
+  .reproductor-media { align-self: center; }
+
+  .reproductor--tv .reproductor-media {
+    width: clamp(240px, 26vw, 384px);
+  }
+
+  .reproductor-info { align-self: start; }
+
+  .reproductor-controles {
+    grid-area: controles;
+    align-self: end;
+    /* §5.5: [♥][⏸] agrupados a la izquierda y [🔊] al extremo derecho. Con
+       `space-between` la pausa quedaría centrada al añadirse C1. */
+    justify-content: flex-start;
+    gap: var(--esp-2);
+  }
+
+  .reproductor-controles .volumen-control {
+    margin-inline-start: auto;
+  }
+
+  .reproductor-acciones {
+    grid-area: acciones;
+    align-self: start;
+    justify-self: end;
+    gap: var(--esp-2);
+  }
+}
+
+/* Ventanas bajas (≤ 640 px de alto): el vídeo baja a 22dvh para dejar sitio a
+   la hoja y mantener el globo en 30dvh. Se incluye 640 porque 360×640 es un
+   tamaño de referencia (§11). */
+@media (max-height: 640px) {
+  .tv-pantalla { max-height: 22dvh; }
+}
+
+/* Dock flotante (escritorio y apaisado corto): padding de tarjeta. El estado
+   minimizado vuelve a su propio padding por especificidad. */
+@media (min-width: 768px), (orientation: landscape) and (max-height: 500px) {
+  .reproductor { padding: var(--esp-4); }
 }
 
 /* ==========================================================================
    Pantalla completa del contenedor.
    El elemento a pantalla completa ya mide el viewport: se usa 100% × 100%
    (no 100vw × 100dvh). El vídeo ocupa toda el área, centrado con
-   object-fit: contain y fondo negro; la info, los controles y la X se
+   object-fit: contain y fondo negro; la info y la barra (controles + X) se
    superponen encima para no robar altura.
    ========================================================================== */
 
@@ -408,30 +560,32 @@ html[data-volumen='no'] .volumen-popover {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "pantalla"
+    "media"
     "info"
-    "controles";
+    "barra";
   gap: 0;
   padding: 0;
   background: #000;
+  border: 0;
+  border-radius: 0;
 }
 
-.reproductor--tv:fullscreen .tv-marco {
-  /* Ocupa todas las filas para quedar detrás de la info y los controles.
-     Sin z-index: así la X (z-index 2) no queda atrapada por el contexto de
-     apilamiento del marco y puede ir por encima de info/controles. */
+.reproductor--tv:fullscreen .reproductor-media {
+  /* Ocupa todas las filas para quedar detrás de info y barra. Sin z-index:
+     así la X (z-index 2) no queda atrapada por el contexto de apilamiento del
+     media y puede ir por encima. */
   grid-area: 1 / 1 / -1 / -1;
   align-self: stretch;
   justify-self: stretch;
   width: 100%;
   height: 100%;
-  max-width: none;
-  aspect-ratio: auto;
 }
 
 .reproductor--tv:fullscreen .tv-pantalla {
   width: 100%;
   height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
   border-radius: 0;
 }
 
@@ -448,7 +602,7 @@ html[data-volumen='no'] .volumen-popover {
   background: rgba(0, 0, 0, 0.88);
 }
 
-.reproductor--tv:fullscreen .reproductor-controles {
+.reproductor--tv:fullscreen .reproductor-barra {
   z-index: 1;
   padding: var(--esp-2) calc(env(safe-area-inset-right, 0px) + var(--esp-3))
     calc(env(safe-area-inset-bottom, 0px) + var(--esp-2))
@@ -471,28 +625,30 @@ html[data-volumen='no'] .volumen-popover {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "pantalla"
+    "media"
     "info"
-    "controles";
+    "barra";
   gap: 0;
   padding: 0;
   background: #000;
+  border: 0;
+  border-radius: 0;
 }
 
-.reproductor--tv:-webkit-full-screen .tv-marco {
+.reproductor--tv:-webkit-full-screen .reproductor-media {
   /* Mismo criterio que la regla estándar: sin z-index para no atrapar la X. */
   grid-area: 1 / 1 / -1 / -1;
   align-self: stretch;
   justify-self: stretch;
   width: 100%;
   height: 100%;
-  max-width: none;
-  aspect-ratio: auto;
 }
 
 .reproductor--tv:-webkit-full-screen .tv-pantalla {
   width: 100%;
   height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
   border-radius: 0;
 }
 
@@ -509,7 +665,7 @@ html[data-volumen='no'] .volumen-popover {
   background: rgba(0, 0, 0, 0.88);
 }
 
-.reproductor--tv:-webkit-full-screen .reproductor-controles {
+.reproductor--tv:-webkit-full-screen .reproductor-barra {
   z-index: 1;
   padding: var(--esp-2) calc(env(safe-area-inset-right, 0px) + var(--esp-3))
     calc(env(safe-area-inset-bottom, 0px) + var(--esp-2))
@@ -529,28 +685,24 @@ html[data-volumen='no'] .volumen-popover {
 /* Auto-ocultado tras ~3 s reproduciendo (lo gestiona reproductor-tv.js). La
    transición la anula el bloque global de prefers-reduced-motion. */
 .reproductor--tv:fullscreen .reproductor-info,
-.reproductor--tv:fullscreen .reproductor-controles,
-.reproductor--tv:fullscreen .reproductor-cerrar {
+.reproductor--tv:fullscreen .reproductor-barra {
   transition: opacity 180ms ease, visibility 180ms ease;
 }
 
 .reproductor--tv:-webkit-full-screen .reproductor-info,
-.reproductor--tv:-webkit-full-screen .reproductor-controles,
-.reproductor--tv:-webkit-full-screen .reproductor-cerrar {
+.reproductor--tv:-webkit-full-screen .reproductor-barra {
   transition: opacity 180ms ease, visibility 180ms ease;
 }
 
 .reproductor--tv:fullscreen.controles-ocultos .reproductor-info,
-.reproductor--tv:fullscreen.controles-ocultos .reproductor-controles,
-.reproductor--tv:fullscreen.controles-ocultos .reproductor-cerrar {
+.reproductor--tv:fullscreen.controles-ocultos .reproductor-barra {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
 }
 
 .reproductor--tv:-webkit-full-screen.controles-ocultos .reproductor-info,
-.reproductor--tv:-webkit-full-screen.controles-ocultos .reproductor-controles,
-.reproductor--tv:-webkit-full-screen.controles-ocultos .reproductor-cerrar {
+.reproductor--tv:-webkit-full-screen.controles-ocultos .reproductor-barra {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;

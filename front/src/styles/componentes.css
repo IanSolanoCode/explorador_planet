@@ -4,44 +4,157 @@
    ========================================================================== */
 
 /* --- Contenido del panel/hoja --- */
+/* #country-info es la única zona con scroll (§3.2): la cabecera y el asa no se
+   desplazan. `min-height: 0` permite que la hoja ceda altura antes que el globo
+   y que la lista se desplace dentro de su máximo (45dvh). */
 #country-info {
   display: flex;
   flex-direction: column;
   gap: var(--esp-3);
-  padding: var(--esp-2) 0;
+  grid-area: contenido;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--esp-3) var(--esp-3);
 }
 
-/* El contenido arranca oculto; se muestra al pintar país/favoritos/bloqueos. */
-#country-info.hidden {
-  display: none;
+/* Cabecera de vista: título (con chip) + X de 44. `display: contents` deja que
+   título y X ocupen filas distintas de la cuadrícula del panel (mobile: X en la
+   fila del asa; escritorio: X en la fila del título). Ocultarla con `hidden`
+   quita también la X, como en el estado vacío de las capturas 01. */
+.panel-cabecera {
+  display: contents;
+}
+
+.panel-titulo {
+  grid-area: titulo;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-1) var(--esp-2);
+  min-width: 0;
+  padding: 0 var(--esp-4) var(--esp-3);
 }
 
 #country-name {
   margin: 0;
-  /* Reserva el hueco de la X del panel (44 px + 8 px) para que el título
-     envuelva antes de quedar debajo del botón. */
-  padding-right: 52px;
-  font-size: var(--fs-20);
+  font-size: var(--fs-22);
+  line-height: var(--lh-28);
   font-weight: var(--fw-700);
   overflow-wrap: anywhere;
 }
 
-#country-code {
+/* Chip del código ISO: fondo superficie-alta y texto de chip (§4). En móvil va
+   al lado del título; en escritorio, debajo (media query de más abajo). */
+.chip-pais {
   margin: 0;
-  font-size: var(--fs-14);
-  line-height: 1.4;
+  padding: 2px var(--esp-2);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-decorativo);
+  border-radius: var(--radio-pildora);
+  color: var(--chip-texto);
+  font-size: var(--fs-12);
+  line-height: var(--lh-16);
+  font-weight: var(--fw-700);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
-#country-code.iso,
-#country-code.secundario {
+/* La X del panel/hoja: 44×44. En móvil va en la fila del asa (a la derecha);
+   en escritorio, en la fila del título. */
+.hoja-cerrar {
+  grid-area: asa;
+  z-index: 1;
+  align-self: center;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: var(--esp-2);
+  border-radius: var(--radio-s);
   color: var(--texto-2);
 }
 
-#country-code.error {
+.hoja-cerrar:hover {
+  color: var(--texto);
+}
+
+/* --- Estados del panel (§5.3) --- */
+.panel-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  flex: 1 1 auto;
+  min-height: 0;
+  text-align: center;
+}
+
+.panel-estado__icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radio-pildora);
+  background: var(--superficie-alta);
+  color: var(--acento-icono);
+}
+
+.panel-estado__icono svg {
+  width: 24px;
+  height: 24px;
+}
+
+.panel-estado__titulo {
+  font-size: var(--fs-16);
+  line-height: var(--lh-22);
+  font-weight: var(--fw-700);
+  color: var(--texto);
+  overflow-wrap: anywhere;
+}
+
+/* El estado vacío usa el título de 22/28 (§4). */
+.panel-estado--vacio .panel-estado__titulo {
+  font-size: var(--fs-22);
+  line-height: var(--lh-28);
+}
+
+.panel-estado__texto {
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  color: var(--texto-2);
+}
+
+.panel-estado--error .panel-estado__titulo {
   color: var(--error-texto);
 }
 
-#country-code.conectando {
+/* URL intentada del error de TV: identificador técnico legible, no un enlace. */
+.panel-estado__url {
+  font-family: var(--fuente-mono);
+  font-size: var(--fs-12);
+  line-height: var(--lh-16);
+  color: var(--placeholder);
+  overflow-wrap: anywhere;
+}
+
+/* Nota breve de favoritos/bloqueos (esas vistas llegan en bloques posteriores). */
+.panel-nota {
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+}
+
+.panel-nota.error {
+  color: var(--error-texto);
+}
+
+.panel-nota.conectando {
   color: var(--placeholder);
 }
 
@@ -55,137 +168,28 @@
   gap: var(--esp-2);
 }
 
-/* --- Tarjeta: cuadrícula [contenido | acciones], todo en flujo normal --- */
+/* --- Tarjeta: cuadrícula [ficha 48][texto 1fr][acciones] (§5.4) --- */
 .emisora {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--esp-2);
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-areas: "ficha texto acciones";
+  gap: var(--esp-3);
   align-items: center;
-  padding: var(--esp-2);
+  padding: var(--esp-3);
   background: var(--superficie);
-  border: 1px solid var(--borde);
+  /* Contorno de tarjeta: decorativo (§4), nunca un control. */
+  border: 1px solid var(--borde-decorativo);
   border-radius: var(--radio-m);
   min-width: 0;
 }
 
-/* Tarjeta en reproducción: borde acento + barra lateral, sin flotar nada. */
-.emisora.activa {
-  border-color: var(--acento-icono);
-  box-shadow: inset 3px 0 0 0 var(--acento-icono);
-}
-
-/* Botón principal (reproduce): logo 48px + texto. Todo el bloque es el
-   objetivo táctil (>= 48px), por lo que no necesita un botón "reproducir"
-   separado. */
-.emisora-boton {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  column-gap: var(--esp-3);
-  row-gap: var(--esp-1);
-  align-items: center;
-  justify-items: start;
-  min-width: 0;
-  min-height: 48px;
-  text-align: left;
-  color: var(--texto);
-}
-
-.emisora-boton:hover .emisora-nombre {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.emisora-logo {
-  grid-column: 1;
-  grid-row: 1 / span 2;
-  align-self: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radio-s);
-  object-fit: cover;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--fondo);
-  border: 1px solid var(--borde);
-  color: var(--acento-icono);
-  overflow: hidden;
-}
-
-.emisora-logo svg {
-  width: 24px;
-  height: 24px;
-}
-
-.emisora-nombre {
-  min-width: 0;
-  font-size: var(--fs-14);
-  font-weight: var(--fw-600);
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-  /* Máximo 2 líneas con elipsis. */
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* Bloque de texto de la tarjeta de TV: nombre + categoría. */
-.canal-info {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--esp-1);
-  min-width: 0;
-}
-
-/* Etiquetas/píldoras (categoría de canal y tipo de favorito). */
-.canal-categoria,
-.favorito-tipo {
-  font-size: var(--fs-12);
-  font-weight: var(--fw-600);
-  line-height: 1.2;
-  color: var(--texto-2);
-  background: var(--fondo);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-pildora);
-  padding: 2px var(--esp-2);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Aviso "Enlace no seguro" (píldora de aviso). */
-.canal-aviso {
-  font-size: var(--fs-12);
-  font-weight: var(--fw-600);
-  line-height: 1.2;
-  color: var(--aviso-texto);
-  background: var(--aviso-bg);
-  border-radius: var(--radio-pildora);
-  padding: 2px var(--esp-2);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Bloque de texto de la tarjeta de favorito: nombre + tipo · país. */
-.favorito-info {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--esp-1);
-  min-width: 0;
-}
-
-/* --- Fila de acciones (corazón y bloqueo), separación de 8px --- */
-/* En fila: dos botones de 44 px suman 96 px de ancho y no aumentan el alto de
-   la tarjeta. En pantallas estrechas el texto se ajusta (minmax(0,1fr)) sin
-   desbordar; los dos objetivos táctiles siguen siendo de 44×44. */
+/* --- Columna de acciones: "Bloquear" (solo admin) y reproducir (C2) ---
+   Ambos objetivos táctiles son de 44. "Bloquear" es texto y va entre el texto
+   de la tarjeta y el botón de reproducir (§5.4); C1 sacó el corazón al
+   reproductor expandido. */
 .emisora-acciones {
+  grid-area: acciones;
+  justify-self: end;
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
@@ -193,6 +197,130 @@
   gap: var(--esp-2);
 }
 
+/* Las filas de "Bloqueos" reutilizan `.emisora` como contorno, pero conservan
+   su propia cuadrícula [info | acción]. */
+.emisora.bloqueo-item {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: none;
+  gap: var(--esp-2);
+}
+
+/* Tarjeta en reproducción: borde acento de 1 px (§5.4). Permanece aunque el
+   reproductor esté en pausa: la tarjeta sigue siendo la elegida (C2). */
+.emisora.activa {
+  border-color: var(--acento-icono);
+}
+
+/* Ficha de 48: el logo real se ajusta con `contain`; si falta o falla, queda
+   el icono SVG de respaldo centrado. */
+.emisora-ficha {
+  grid-area: ficha;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radio-s);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-decorativo);
+  color: var(--acento-icono);
+  object-fit: contain;
+  overflow: hidden;
+}
+
+.emisora-ficha svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Texto: nombre en una línea con elipsis + chips debajo. */
+.emisora-texto {
+  grid-area: texto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+.emisora-nombre {
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--fs-16);
+  line-height: var(--lh-22);
+  font-weight: var(--fw-700);
+  /* Una línea con elipsis (§5.4). Se recorta por línea: el texto envuelve y no
+     genera desborde horizontal aunque el nombre sea largo. */
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.emisora-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+/* Chip: fondo superficie-alta y texto de chip (§4). Sin `nowrap`: en el ancho
+   mínimo (320 px con dos acciones) el texto envuelve en vez de desbordar. */
+.chip {
+  max-width: 100%;
+  padding: 0 var(--esp-2);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-decorativo);
+  border-radius: var(--radio-pildora);
+  color: var(--chip-texto);
+  font-size: var(--fs-12);
+  line-height: var(--lh-16);
+  font-weight: var(--fw-700);
+  overflow-wrap: anywhere;
+}
+
+/* Aviso "Enlace no seguro": mismos tokens de aviso que ya pasan contraste. */
+.chip.canal-aviso {
+  background: var(--aviso-bg);
+  border-color: transparent;
+  color: var(--aviso-texto);
+}
+
+/* Reproducir/pausar: circular de 44 (§5.4). */
+.btn-reproducir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio-pildora);
+  color: var(--texto);
+}
+
+.btn-reproducir:hover {
+  border-color: var(--acento-icono);
+}
+
+.btn-reproducir svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* La tarjeta que suena: pausa con relleno acento. El icono cambia de forma
+   (▶ a pausa), no solo de color (§5.4). */
+.emisora.activa .btn-reproducir {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--acento-texto);
+}
+
+/* Corazón de "Mis favoritos": circular como el reproducir para que la columna
+   de acciones quede homogénea. El corazón del reproductor expandido tiene su
+   propia variante en reproductor.css. */
 .btn-favorito {
   display: inline-flex;
   align-items: center;
@@ -200,9 +328,9 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  background: var(--fondo);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-s);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio-pildora);
   color: var(--acento-icono);
 }
 
@@ -222,33 +350,298 @@
   color: var(--acento-texto);
 }
 
-/* Botón Bloquear: visible solo para administradores (tokens.css lo oculta
-   con body:not(.es-admin) .btn-bloquear { display: none !important; }).
-   Cuadrado de 44×44 como el corazón, para que la columna de acciones quede
-   alineada y el objetivo táctil cumpla el mínimo. */
+/* --- Mis favoritos (§5.7) --- */
+/* Dos secciones en el mismo scroll; el encabezado se mantiene también cuando
+   la sección está vacía (con su contador en 0). */
+.favoritos-vista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  min-width: 0;
+}
+
+.favoritos-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+.favoritos-titulo {
+  margin: 0;
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  font-weight: var(--fw-700);
+  color: var(--texto-2);
+}
+
+.favoritos-vacio {
+  margin: 0;
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+}
+
+/* Ambas secciones vacías: un solo mensaje, centrado y sin encabezados. */
+.favoritos-vacio--todo {
+  padding: var(--esp-4) 0;
+  text-align: center;
+  font-size: var(--fs-16);
+  line-height: var(--lh-22);
+  font-weight: var(--fw-700);
+}
+
+/* La tarjeta gana una segunda fila a la derecha para "Quitar" (§5.7). La ficha
+   y el texto ocupan las dos filas, centrados. */
+.favorito-item {
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "ficha texto acciones"
+    "ficha texto quitar";
+  row-gap: var(--esp-1);
+}
+
+.favorito-item .emisora-ficha,
+.favorito-item .emisora-texto {
+  align-self: center;
+}
+
+/* "Quitar": corazón relleno + texto, 44 de alto y borde-control (§5.7). La
+   captura 07 lo dibuja relleno de acento y más bajo; manda el texto. */
+.favorito-quitar {
+  grid-area: quitar;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-1);
+  height: 44px;
+  min-height: 44px;
+  padding: 0 var(--esp-3);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio-pildora);
+  color: var(--texto);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-700);
+  white-space: nowrap;
+}
+
+.favorito-quitar svg {
+  width: 20px;
+  height: 20px;
+  /* Corazón relleno en acento; el texto conserva el color de texto. */
+  color: var(--acento-icono);
+}
+
+.favorito-quitar:hover {
+  border-color: var(--acento-icono);
+}
+
+.favorito-quitar:disabled {
+  opacity: 0.6;
+}
+
+/* El esqueleto de favoritos mide como la tarjeta final para evitar saltos. */
+.favoritos-esqueleto .esqueleto-item {
+  height: 116px;
+}
+
+/* Botón "Bloquear": texto de error, zona táctil de 44, dentro de la fila de
+   acciones (entre el texto y reproducir). tokens.css lo oculta sin
+   `body.es-admin`. (§5.4) */
 .btn-bloquear {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--esp-3);
   background: var(--error-bg);
   border: 1px solid transparent;
-  border-radius: var(--radio-s);
+  border-radius: var(--radio-pildora);
   color: var(--error-texto);
-}
-
-.btn-bloquear svg {
-  width: 20px;
-  height: 20px;
+  font-size: var(--fs-14);
+  font-weight: var(--fw-700);
+  white-space: nowrap;
 }
 
 .btn-bloquear:hover {
   border-color: var(--error-texto);
 }
 
-/* --- Tarjetas de "Bloqueos" (admin): [info | desbloquear] --- */
+/* --- Panel "Bloqueos" (§5.8): formulario y lista --- */
+.panel-bloqueo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  min-width: 0;
+}
+
+.panel-bloqueo-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  min-width: 0;
+}
+
+.panel-bloqueo-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+.panel-bloqueo-label {
+  padding: 0;
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  font-weight: var(--fw-600);
+  color: var(--texto);
+}
+
+.panel-bloqueo-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--esp-3);
+  background: var(--fondo);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio-s);
+  color: var(--texto);
+  font: inherit;
+}
+
+/* Identificador en monoespaciada (§5.8). */
+.panel-bloqueo-input--mono {
+  font-family: var(--fuente-mono);
+}
+
+textarea.panel-bloqueo-input {
+  min-height: 88px;
+  padding: var(--esp-3);
+  resize: vertical;
+}
+
+.panel-bloqueo-input[aria-invalid='true'] {
+  border-color: var(--error-texto);
+}
+
+/* Tipo: fieldset sin borde nativo con radios nativos estilizados como
+   segmentado TV | Radio. El radio sigue siendo el control real (teclado y
+   lector de pantalla); la etiqueta de 44 aporta el área táctil. */
+.panel-bloqueo-tipo {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.panel-bloqueo-tipo legend {
+  margin-bottom: var(--esp-1);
+}
+
+.panel-bloqueo-tipo-opciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio-pildora);
+}
+
+.panel-bloqueo-tipo[aria-invalid='true'] .panel-bloqueo-tipo-opciones {
+  border-color: var(--error-texto);
+}
+
+.panel-bloqueo-tipo-radio {
+  position: relative;
+  display: flex;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+/* El input nativo queda recortado a 1 px (sigue siendo enfocable y lo activa
+   la etiqueta que lo envuelve); el área táctil de 44 la da la etiqueta. Se
+   evita superponerlo al texto para no falsear el comprobador de solapes. */
+.panel-bloqueo-tipo-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+}
+
+.panel-bloqueo-tipo-texto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  font-weight: var(--fw-600);
+  color: var(--texto);
+}
+
+.panel-bloqueo-tipo-input:checked + .panel-bloqueo-tipo-texto {
+  background: var(--acento);
+  color: var(--acento-texto);
+  font-weight: var(--fw-700);
+}
+
+.panel-bloqueo-tipo-input:focus-visible + .panel-bloqueo-tipo-texto {
+  outline: 2px solid var(--acento-icono);
+  outline-offset: -3px;
+  border-radius: var(--radio-pildora);
+}
+
+.panel-bloqueo-error {
+  margin: 0;
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  color: var(--error-texto);
+  overflow-wrap: anywhere;
+}
+
+/* Sin mensaje no ocupa espacio ni se anuncia como texto vacío. */
+.panel-bloqueo-error:empty {
+  display: none;
+}
+
+.panel-bloqueo-confirmar {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--esp-4);
+  background: var(--error-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radio-pildora);
+  color: var(--error-texto);
+  font: inherit;
+  font-size: var(--fs-14);
+  font-weight: var(--fw-700);
+  cursor: pointer;
+}
+
+.panel-bloqueo-confirmar:hover {
+  border-color: var(--error-texto);
+}
+
+.panel-bloqueo-confirmar:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* --- Filas de "Bloqueos" (admin): [info | desbloquear] --- */
+/* Utilidad de color secundario compartida (p. ej., motivo de bloqueo). */
+.texto-2 {
+  color: var(--texto-2);
+}
+
 .bloqueo-info {
   display: flex;
   flex-direction: column;
@@ -256,22 +649,46 @@
   min-width: 0;
 }
 
-.bloqueo-titulo {
-  font-size: var(--fs-14);
-  font-weight: var(--fw-600);
-  overflow: hidden;
-  text-overflow: ellipsis;
+.bloqueo-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+/* Chip de tipo (TV / Radio) con los mismos tokens que .chip (§4). */
+.panel-bloqueo-chip {
+  flex: 0 0 auto;
+  padding: 0 var(--esp-2);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-decorativo);
+  border-radius: var(--radio-pildora);
+  color: var(--chip-texto);
+  font-size: var(--fs-12);
+  line-height: var(--lh-16);
+  font-weight: var(--fw-700);
   white-space: nowrap;
+}
+
+.bloqueo-identificador {
+  min-width: 0;
+  font-family: var(--fuente-mono);
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  font-weight: var(--fw-600);
+  overflow-wrap: anywhere;
 }
 
 .bloqueo-motivo {
   font-size: var(--fs-14);
-  color: var(--texto-2);
+  line-height: var(--lh-20);
   overflow-wrap: anywhere;
 }
 
 .bloqueo-fecha {
   font-size: var(--fs-12);
+  line-height: var(--lh-16);
   color: var(--placeholder);
 }
 
@@ -281,17 +698,29 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 var(--esp-3);
-  background: var(--fondo);
-  border: 1px solid var(--borde);
+  background: var(--superficie-alta);
+  border: 1px solid var(--borde-control);
   border-radius: var(--radio-pildora);
   color: var(--texto);
+  font-family: inherit;
   font-size: var(--fs-14);
   font-weight: var(--fw-600);
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .btn-desbloquear:hover {
   border-color: var(--acento-icono);
+}
+
+.btn-desbloquear:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* El esqueleto de bloqueos mide como la fila final para evitar saltos. */
+.bloqueos-esqueleto .esqueleto-item {
+  height: 96px;
 }
 
 /* --- Esqueletos de carga (solo CSS, sin animación decorativa) --- */
@@ -308,6 +737,36 @@
   height: 64px;
   border-radius: var(--radio-m);
   background: var(--fondo);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-decorativo);
   opacity: 0.6;
+}
+
+/* --- Escritorio (≥768 px): cabecera con más aire, título 28 y chip debajo
+   del título; la X comparte la fila del título (§3.1 y §3.4). --- */
+@media (min-width: 768px) {
+  #country-info {
+    gap: var(--esp-4);
+    padding: 0 var(--esp-5) var(--esp-5);
+  }
+
+  .panel-titulo {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--esp-1);
+    /* Hueco para la X (44 + 12 de margen + 8 de separación). */
+    padding: var(--esp-5) 64px var(--esp-3) var(--esp-5);
+  }
+
+  .hoja-cerrar {
+    grid-area: titulo;
+    align-self: start;
+    margin-top: 20px;
+    margin-right: var(--esp-3);
+  }
+
+  #country-name {
+    font-size: var(--fs-28);
+    line-height: var(--lh-34);
+    font-weight: var(--fw-800);
+  }
 }
